@@ -44,7 +44,7 @@
 
 // For serial device
 #define ITF_NUM_CDC (5)
-#define ITF_NUM_CDC_DATA (6) // Implied, not directly used
+#define ITF_NUM_CDC_DATA (6)
 #define NUM_ITF_CDC (2)
 
 // For WebUSB

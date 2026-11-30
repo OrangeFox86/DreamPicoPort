@@ -350,6 +350,14 @@ static uint8_t append_dummy_itf(uint8_t* dest, uint8_t itfNum)
     const uint8_t dummyConfig[] = {
         DUMMY_ITF_DESCRIPTOR(itfNum)
     };
+
+    // This ensures that the size of desc_configuration is large enough to accommodate the dummy interface descriptor in
+    // place of the HID, CDC, or MSC descriptors
+    static_assert(sizeof(dummyConfig) == DUMMY_ITF_DESC_LEN, "Incorrect dummy interface descriptor size");
+    static_assert(DUMMY_ITF_DESC_LEN <= TUD_HID_DESC_LEN, "Dummy interface descriptor must be <= HID descriptor length");
+    static_assert((DUMMY_ITF_DESC_LEN * 2) <= TUD_CDC_DESC_LEN, "Dummy interface descriptor must be <= CDC descriptor length");
+    static_assert(DUMMY_ITF_DESC_LEN <= TUD_MSC_DESC_LEN, "Dummy interface descriptor must be <= MSC descriptor length");
+
     memcpy(dest, dummyConfig, sizeof(dummyConfig));
     return sizeof(dummyConfig);
 }
@@ -408,6 +416,8 @@ uint8_t const *tud_descriptor_configuration_cb(uint8_t index) {
     }
     else
     {
+        // The CDC interface consists of two interfaces: the control interface and the data interface.
+        // We need to append dummy interfaces for both.
         offset += append_dummy_itf(&desc_configuration[offset], ITF_NUM_CDC);
         offset += append_dummy_itf(&desc_configuration[offset], ITF_NUM_CDC_DATA);
     }
