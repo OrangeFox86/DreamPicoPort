@@ -44,7 +44,7 @@
 
 // For serial device
 #define ITF_NUM_CDC (5)
-#define ITF_NUM_CDC_DATA (6) // Implied, not directly used
+#define ITF_NUM_CDC_DATA (6)
 #define NUM_ITF_CDC (2)
 
 // For WebUSB
@@ -59,7 +59,13 @@
 #define IS_WEBUSB_ITF(itf) (itf >= ITF_NUM_WEBUSB1 && itf <= ITF_NUM_WEBUSB2)
 #define ITF_TO_WEBUSB_IDX(itf) (itf - ITF_NUM_WEBUSB1)
 
-#define ITF_COUNT(numGamepads, cdcEn, mscEn) (numGamepads + (mscEn ? NUM_ITF_MSC : 0) + (cdcEn ? NUM_ITF_CDC : 0) + NUM_ITF_WEBUSB)
+// Interface numbers are always contiguous. Any interface that is not enabled is enumerated as a dummy interface (class
+// Application Specific, subclass DUMMY_ITF_SUBCLASS, no endpoints) so that it is not mistaken for a vendor interface.
+// NOTE: DreamPicoPort-API selects the minimum VENDOR interface, so dummy interfaces must never use the vendor class.
+#define DUMMY_ITF_CLASS (0xFE) // TUSB_CLASS_APPLICATION_SPECIFIC
+#define DUMMY_ITF_SUBCLASS (0xFF)
+
+#define ITF_COUNT (ITF_NUM_WEBUSB2 + 1)
 
 enum
 {

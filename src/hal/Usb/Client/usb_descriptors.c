@@ -25,6 +25,7 @@
  */
 
 #include "tusb.h"
+#include "device/usbd_pvt.h"
 #include "usb_descriptors.h"
 #include "class/hid/hid.h"
 #include "class/hid/hid_device.h"
@@ -102,13 +103,6 @@ int16_t usb_gamepad_instance_to_index(uint8_t instance)
     return idx;
 }
 
-// Maps playerIdx to the specific media button usage
-#define GET_FINGERPRINT_USAGE(playerIdx)  \
-    ((playerIdx == 0) ? HID_USAGE_CONSUMER_PLAY_PAUSE \
-        : (playerIdx == 1) ? HID_USAGE_CONSUMER_SCAN_NEXT \
-            : (playerIdx == 2) ? HID_USAGE_CONSUMER_SCAN_PREVIOUS \
-                : HID_USAGE_CONSUMER_STOP)
-
 #define GET_NUM_BUTTONS(numPlayers, playerIdx) ((numPlayers == 1 && playerIdx == 0) ? 32 : (31 - playerIdx))
 
 // Contains some tweaks from normal gamepad definition
@@ -136,12 +130,16 @@ int16_t usb_gamepad_instance_to_index(uint8_t instance)
     HID_REPORT_COUNT   ( 2                                      ) ,\
     HID_REPORT_SIZE    ( 8                                      ) ,\
     HID_INPUT          ( HID_DATA | HID_VARIABLE | HID_ABSOLUTE ) ,\
-    /* 8 bit Rx, Ry */ \
+    /* 8 bit Rx, Ry (physical range used to determine player index on android) */ \
     HID_USAGE_PAGE     ( HID_USAGE_PAGE_DESKTOP                 ) ,\
     HID_USAGE          ( HID_USAGE_DESKTOP_RX                   ) ,\
     HID_USAGE          ( HID_USAGE_DESKTOP_RY                   ) ,\
     HID_LOGICAL_MIN    ( MIN_ANALOG_VALUE                       ) ,\
     HID_LOGICAL_MAX    ( MAX_ANALOG_VALUE                       ) ,\
+    HID_UNIT           ( 0x12                                   ) ,\
+    HID_UNIT_EXPONENT  ( 0                                      ) ,\
+    HID_PHYSICAL_MIN   ( 0                                      ) ,\
+    HID_PHYSICAL_MAX   ( playerIdx + 1                          ) ,\
     HID_REPORT_COUNT   ( 2                                      ) ,\
     HID_REPORT_SIZE    ( 8                                      ) ,\
     HID_INPUT          ( HID_DATA | HID_VARIABLE | HID_ABSOLUTE ) ,\
@@ -167,18 +165,10 @@ int16_t usb_gamepad_instance_to_index(uint8_t instance)
     /* To pad things out to exactly 12 bytes */ \
     HID_USAGE_PAGE_N   ( HID_USAGE_PAGE_VENDOR, 2               ) ,\
     HID_USAGE_MIN      ( 1                                      ) ,\
-    HID_USAGE_MAX      ( 7 + (32 - GET_NUM_BUTTONS(numPlayers, playerIdx))) ,\
+    HID_USAGE_MAX      ( 8 + (32 - GET_NUM_BUTTONS(numPlayers, playerIdx))) ,\
     HID_LOGICAL_MIN    ( 0                                      ) ,\
     HID_LOGICAL_MAX    ( 1                                      ) ,\
-    HID_REPORT_COUNT   ( 7 + (32 - GET_NUM_BUTTONS(numPlayers, playerIdx))) ,\
-    HID_REPORT_SIZE    ( 1                                      ) ,\
-    HID_INPUT          ( HID_DATA | HID_VARIABLE | HID_ABSOLUTE ) ,\
-    /* 1 bit Consumer Media Key for Android Fingerprinting */ \
-    HID_USAGE_PAGE     ( HID_USAGE_PAGE_CONSUMER                ) ,\
-    HID_USAGE          ( GET_FINGERPRINT_USAGE(playerIdx)       ) ,\
-    HID_LOGICAL_MIN    ( 0                                      ) ,\
-    HID_LOGICAL_MAX    ( 1                                      ) ,\
-    HID_REPORT_COUNT   ( 1                                      ) ,\
+    HID_REPORT_COUNT   ( 8 + (32 - GET_NUM_BUTTONS(numPlayers, playerIdx))) ,\
     HID_REPORT_SIZE    ( 1                                      ) ,\
     HID_INPUT          ( HID_DATA | HID_VARIABLE | HID_ABSOLUTE ) ,\
   HID_COLLECTION_END
@@ -255,12 +245,16 @@ uint8_t const *tud_hid_descriptor_report_cb(uint8_t instance)
 // Configuration Descriptor
 //--------------------------------------------------------------------+
 
+// A dummy interface is just an interface descriptor with no endpoints
+#define DUMMY_ITF_DESC_LEN 9
+
 #define GET_CONFIG_LEN(numGamepads, cdcEn, mscEn) \
     ( \
         TUD_CONFIG_DESC_LEN + \
         (numGamepads * TUD_HID_DESC_LEN) + \
-        ((cdcEn ? 1 : 0) * TUD_CDC_DESC_LEN) + \
-        ((mscEn ? 1 : 0) * TUD_MSC_DESC_LEN) + \
+        ((MAX_NUMBER_OF_USB_GAMEPADS - numGamepads) * DUMMY_ITF_DESC_LEN) + \
+        (cdcEn ? TUD_CDC_DESC_LEN : (NUM_ITF_CDC * DUMMY_ITF_DESC_LEN)) + \
+        (mscEn ? TUD_MSC_DESC_LEN : (NUM_ITF_MSC * DUMMY_ITF_DESC_LEN)) + \
         (NUM_ITF_WEBUSB * TUD_VENDOR_DESC_LEN) \
     )
 
@@ -294,7 +288,10 @@ uint8_t player_to_epin(uint8_t player)
 }
 
 #define CONFIG_HEADER(numGamepads, cdcEn, mscEn) \
-    TUD_CONFIG_DESCRIPTOR(1, ITF_COUNT(numGamepads, cdcEn, mscEn), 0, GET_CONFIG_LEN(numGamepads, cdcEn, mscEn), TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP, 500)
+    TUD_CONFIG_DESCRIPTOR(1, ITF_COUNT, 0, GET_CONFIG_LEN(numGamepads, cdcEn, mscEn), TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP, 500)
+
+#define DUMMY_ITF_DESCRIPTOR(itfNum) \
+    DUMMY_ITF_DESC_LEN, TUSB_DESC_INTERFACE, itfNum, 0, 0, DUMMY_ITF_CLASS, DUMMY_ITF_SUBCLASS, 0, 0
 
 #define GAMEPAD_CONFIG_DESC(itfNum, strIdx, endpt) \
     TUD_HID_DESCRIPTOR(itfNum, strIdx, HID_ITF_PROTOCOL_NONE, sizeof(desc_hid_report), endpt, GAMEPAD_REPORT_SIZE, 1)
@@ -343,6 +340,28 @@ uint8_t desc_configuration[] =
     WEBUSB2_DESCRIPTOR()
 };
 
+TU_VERIFY_STATIC(
+    sizeof(desc_configuration) == GET_CONFIG_LEN(MAX_NUMBER_OF_USB_GAMEPADS, true, true),
+    "Incorrect size"
+);
+
+static uint8_t append_dummy_itf(uint8_t* dest, uint8_t itfNum)
+{
+    const uint8_t dummyConfig[] = {
+        DUMMY_ITF_DESCRIPTOR(itfNum)
+    };
+
+    // This ensures that the size of desc_configuration is large enough to accommodate the dummy interface descriptor in
+    // place of the HID, CDC, or MSC descriptors
+    static_assert(sizeof(dummyConfig) == DUMMY_ITF_DESC_LEN, "Incorrect dummy interface descriptor size");
+    static_assert(DUMMY_ITF_DESC_LEN <= TUD_HID_DESC_LEN, "Dummy interface descriptor must be <= HID descriptor length");
+    static_assert((DUMMY_ITF_DESC_LEN * 2) <= TUD_CDC_DESC_LEN, "Dummy interface descriptor must be <= CDC descriptor length");
+    static_assert(DUMMY_ITF_DESC_LEN <= TUD_MSC_DESC_LEN, "Dummy interface descriptor must be <= MSC descriptor length");
+
+    memcpy(dest, dummyConfig, sizeof(dummyConfig));
+    return sizeof(dummyConfig);
+}
+
 // Invoked when received GET CONFIGURATION DESCRIPTOR
 // Application return pointer to descriptor
 // Descriptor contents must exist long enough for transfer to complete
@@ -368,6 +387,10 @@ uint8_t const *tud_descriptor_configuration_cb(uint8_t index) {
             memcpy(&desc_configuration[offset], gpConfig, sizeof(gpConfig));
             offset += sizeof(gpConfig);
         }
+        else
+        {
+            offset += append_dummy_itf(&desc_configuration[offset], ITF_NUM_GAMEPAD(i));
+        }
     }
 
     if (is_usb_msc_en())
@@ -378,6 +401,10 @@ uint8_t const *tud_descriptor_configuration_cb(uint8_t index) {
         memcpy(&desc_configuration[offset], mscConfig, sizeof(mscConfig));
         offset += sizeof(mscConfig);
     }
+    else
+    {
+        offset += append_dummy_itf(&desc_configuration[offset], ITF_NUM_MSC);
+    }
 
     if (is_usb_cdc_en())
     {
@@ -386,6 +413,13 @@ uint8_t const *tud_descriptor_configuration_cb(uint8_t index) {
         };
         memcpy(&desc_configuration[offset], cdcConfig, sizeof(cdcConfig));
         offset += sizeof(cdcConfig);
+    }
+    else
+    {
+        // The CDC interface consists of two interfaces: the control interface and the data interface.
+        // We need to append dummy interfaces for both.
+        offset += append_dummy_itf(&desc_configuration[offset], ITF_NUM_CDC);
+        offset += append_dummy_itf(&desc_configuration[offset], ITF_NUM_CDC_DATA);
     }
 
     uint8_t webusbConfig[] = {
@@ -396,6 +430,78 @@ uint8_t const *tud_descriptor_configuration_cb(uint8_t index) {
     offset += sizeof(webusbConfig);
 
     return desc_configuration;
+}
+
+//--------------------------------------------------------------------+
+// Dummy Interface Driver
+//--------------------------------------------------------------------+
+
+// TinyUSB requires a class driver to claim every interface in the configuration. This one claims the dummy
+// interfaces, which have no endpoints and do nothing.
+
+static void dummy_itf_init(void) {}
+
+static bool dummy_itf_deinit(void) { return true; }
+
+static void dummy_itf_reset(uint8_t rhport) { (void) rhport; }
+
+static uint16_t dummy_itf_open(uint8_t rhport, const tusb_desc_interface_t* desc_itf, uint16_t max_len)
+{
+    (void) rhport;
+    (void) max_len;
+    TU_VERIFY(
+        desc_itf->bInterfaceClass == DUMMY_ITF_CLASS &&
+        desc_itf->bInterfaceSubClass == DUMMY_ITF_SUBCLASS &&
+        desc_itf->bNumEndpoints == 0,
+        0
+    );
+    return sizeof(tusb_desc_interface_t);
+}
+
+static bool dummy_itf_control_xfer_cb(uint8_t rhport, uint8_t stage, const tusb_control_request_t* request)
+{
+    if (stage != CONTROL_STAGE_SETUP)
+    {
+        return true;
+    }
+
+    // Only the default alternate setting exists
+    if (
+        request->bmRequestType_bit.type == TUSB_REQ_TYPE_STANDARD &&
+        request->bRequest == TUSB_REQ_SET_INTERFACE &&
+        request->wValue == 0
+    )
+    {
+        return tud_control_status(rhport, request);
+    }
+
+    return false;
+}
+
+static bool dummy_itf_xfer_cb(uint8_t rhport, uint8_t ep_addr, xfer_result_t result, uint32_t xferred_bytes)
+{
+    (void) rhport;
+    (void) ep_addr;
+    (void) result;
+    (void) xferred_bytes;
+    return true;
+}
+
+static const usbd_class_driver_t dummy_itf_driver = {
+    .name = "DUMMY",
+    .init = dummy_itf_init,
+    .deinit = dummy_itf_deinit,
+    .reset = dummy_itf_reset,
+    .open = dummy_itf_open,
+    .control_xfer_cb = dummy_itf_control_xfer_cb,
+    .xfer_cb = dummy_itf_xfer_cb,
+    .sof = NULL
+};
+
+const usbd_class_driver_t* usbd_app_driver_get_cb(uint8_t* driver_count)
+{
+    *driver_count = 1;
+    return &dummy_itf_driver;
 }
 
 //--------------------------------------------------------------------+
