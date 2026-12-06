@@ -609,9 +609,13 @@
       if (error.name === 'SecurityError' && navigator.platform.toLowerCase().includes('linux'))
       {
         setStatus(
-          'SecurityError: ' +
-            'udev rule is required. See: <a href="https://github.com/OrangeFox86/DreamPicoPort/wiki/*-Host-Mode-Installation-Guide-(for-use-with-Flycast)#linux" ' +
-            'target="_blank" style="color: inherit;">Linux setup section in the Installation Guide</a>',
+          'SecurityError: Check the udev rule in the ' +
+            '<a href="https://github.com/OrangeFox86/DreamPicoPort/wiki/*-Host-Mode-Installation-Guide-(for-use-with-Flycast)#linux" ' +
+            'target="_blank" style="color: inherit;">Linux setup section in the Installation Guide</a>.<br><br>' +
+            'If your browser was installed as a snap, the following should also be executed to grant it USB access to the ' +
+            'browser, replacing &lt;browser-name&gt; with the name of your browser:<br><br>' +
+            '<code>sudo snap connect &lt;browser-name&gt;:raw-usb</code><br><br>' +
+            'If the snap does not provide the raw-usb interface, contact its publisher.',
           'red',
           'bold'
         );
