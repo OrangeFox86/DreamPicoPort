@@ -1,5 +1,15 @@
 body {font-family: Arial;}
 
+#status code {
+  display: inline-block;
+  background: #f2f2f2;
+  color: #222;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: monospace;
+  font-weight: normal;
+}
+
 .main-content {
   width: 1050px;
   margin: auto;
