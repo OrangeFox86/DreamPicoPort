@@ -543,7 +543,12 @@
     // fontWeight: The font weight to set the status to
     function setStatus(str, color = 'black', fontWeight = 'normal') {
       statusDisplay.innerHTML = str;
-      statusDisplay.style.color = color;
+      const themeColors = {
+        black: 'var(--status-text-color)',
+        red: 'var(--status-error-color)',
+        orange: 'var(--status-warning-color)'
+      };
+      statusDisplay.style.color = themeColors[color] || color;
       statusDisplay.style.fontWeight = fontWeight;
     }
 
@@ -1354,12 +1359,12 @@
         if (this.allData.size) {
           testsStatusDisplay.innerHTML = "No peripherals detected";
         } else {
-          let innerHTML = "<table style='border: 1px solid black; border-collapse: collapse;'>";
+          let innerHTML = "<table style='border: 1px solid var(--diagnostic-border-color); border-collapse: collapse;'>";
           for (const busIdxStr of Object.keys(this.allData)) {
             let busIdx = Number(busIdxStr);
             let busPeripherals = this.allData[busIdx];
-            innerHTML += "<tr><td style='border: 1px solid black;text-align: center;'><br><b>Port " + String.fromCharCode("A".charCodeAt(0) + busIdx);
-            innerHTML += "</b></td><td style='border: 1px solid black;'><table style='border-collapse: collapse;'>";
+            innerHTML += "<tr><td style='border: 1px solid var(--diagnostic-border-color);text-align: center;'><br><b>Port " + String.fromCharCode("A".charCodeAt(0) + busIdx);
+            innerHTML += "</b></td><td style='border: 1px solid var(--diagnostic-border-color);'><table style='border-collapse: collapse;'>";
             for (const peripheralIdx of Object.keys(busPeripherals)) {
               let peripheralData = busPeripherals[peripheralIdx];
               let peripheralDesc = "";
@@ -1368,8 +1373,8 @@
               } else {
                 peripheralDesc = `Slot ${peripheralIdx}`;
               }
-              innerHTML += "<tr><td style='border: 1px dotted black;text-align: center;'><b>" + peripheralDesc;
-              innerHTML += "</b></td><td style='border: 1px dotted black;padding: 10px;'><table style='border-collapse: collapse;'>";
+              innerHTML += "<tr><td style='border: 1px dotted var(--diagnostic-border-color);text-align: center;'><b>" + peripheralDesc;
+              innerHTML += "</b></td><td style='border: 1px dotted var(--diagnostic-border-color);padding: 10px;'><table style='border-collapse: collapse;'>";
 
               for (const key of Object.keys(peripheralData)) {
                 let value = peripheralData[key];

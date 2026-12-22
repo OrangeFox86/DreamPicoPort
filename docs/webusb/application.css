@@ -1,5 +1,9 @@
 :root {
   color-scheme: light;
+  --status-text-color: black;
+  --status-error-color: red;
+  --status-warning-color: orange;
+  --diagnostic-border-color: black;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #20283a;
   background: #f5f6fa;
@@ -252,6 +256,48 @@ input[type="checkbox"], input[type="radio"] { accent-color: #6758d4; }
 }
 #progress { display: block; width: 100%; height: 12px; margin-bottom: 10px; accent-color: #6758d4; }
 #progress-label { display: block; margin-bottom: 12px; color: #687186; font-size: 13px; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    color: #edf0fa;
+    background: #10131c;
+    --status-text-color: #edf0fa;
+    --status-error-color: #ff9696;
+    --status-warning-color: #ffcd7a;
+    --diagnostic-border-color: #8b95ad;
+  }
+
+  body { background: radial-gradient(ellipse at 82% 0%, #25253d 0, transparent 38%), #10131c; }
+  a { color: #c1b8ff; }
+  a:hover { color: #e0daff; }
+  .page-header { border-color: #343b50; }
+  .project-link { color: #c2c9dc; }
+  .select-container, .tabcontent, #progress-container { background: #1b2030; border-color: #424a60; }
+  .select-container { border-left-color: #a398ff; }
+  #status, #selected-device, #versionUpdate, #progress-label { color: #c2c9dc; }
+  #status code { background: #30374b; color: #edf0fa; }
+  .requirements, .scroll-hint { color: #c2c9dc; }
+  .requirements strong { color: #e0e5f2; }
+  .requirements span::before { color: #a99eff; }
+  .tab { background: #151a28; border-color: #424a60; }
+  .tab button { color: #c2c9dc; }
+  .tab button:hover { color: #f4f5ff; background: #2a3043; }
+  .tab button.active { color: #e1dcff; background: #403b62; }
+  .button.black { background: #465575; border-color: #7181a1; }
+  .button.black:hover { background: #607397; border-color: #879abe; }
+  .help-button { background: #2a3043; border-color: #9da8c0; color: #edf0fa; }
+  .help-button:hover, .help-button[aria-expanded="true"] { border-color: #c1b8ff; color: #ded8ff; }
+  .help-tooltip { background: #39445b; color: #fff; }
+  #general .container label { color: #d3d9e8; }
+  select, input[type="text"] { background: #272e40; border-color: #77829a; color: #f4f6ff; }
+  input[type="checkbox"], input[type="radio"], #progress { accent-color: #b1a7ff; }
+  #detection-types-table, #detection-types-table td, #memory td { border-color: #515b72; }
+  #detection-types-table td:first-child { color: #edf0fa; background: #2a3041; }
+  #detection-types-table td:last-child { color: #d0d6e5; }
+  #memory tr:first-child td, .gpio-controller legend { color: #edf0fa; }
+  .warning { background: #3b2d1b; border-color: #a67c3c; color: #ffe0aa; }
+}
 
 @media (max-width: 1000px) {
   .gpio-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
