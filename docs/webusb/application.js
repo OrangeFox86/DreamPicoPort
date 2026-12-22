@@ -566,31 +566,77 @@
       port = null;
     }
 
-    // Sets the selected port and begins the connection process
-    function setPortAndConnect(p) {
-      port = p;
-      port.ready = function () {
-        connectionComplete();
-      }
-      return connect();
-    }
-
     // Start the connection process with either a port object or serial number of desired port
     // portOrSerialNumber: Either the port object or serial number string
     function startConnect(portOrSerialNumber){
-      if (typeof(portOrSerialNumber) === 'string') {
-        serial.getPorts().then(ports => {
-          port = null;
-          for (let i = 0; i < ports.length; i++) {
-            if (ports[i].serial == portOrSerialNumber) {
-              if (!setPortAndConnect(ports[i]))
-              {
-                connectionFailed();
-              }
-              return;
+      if (!portOrSerialNumber) {
+        return false;
+      }
+
+      const sm = receiveSm;
+      const selectedPort = typeof(portOrSerialNumber) === 'string' ? null : portOrSerialNumber;
+      const serialNumber = selectedPort ? selectedPort.serial : portOrSerialNumber;
+
+      async function tryPort(candidate) {
+        port = candidate;
+        candidate.ready = function () {
+          if (port === candidate && receiveSm === sm) {
+            connectionComplete();
+          }
+        };
+        resetSmTimeout();
+
+        try {
+          await connect(candidate, sm);
+          if (receiveSm !== sm || port !== candidate) {
+            await candidate.close();
+          }
+          return true;
+        } catch (error) {
+          if (port === candidate) {
+            port = null;
+          }
+          try {
+            await candidate.close();
+          } catch (closeError) {
+            console.error('Failed to close USB device after connection failure:', closeError);
+          }
+          if (receiveSm !== sm) {
+            return true;
+          }
+          console.warn('Failed to connect to USB device:', error);
+          throw error;
+        }
+      }
+
+      async function tryMatchingPorts() {
+        let lastError = null;
+        if (selectedPort) {
+          try {
+            if (await tryPort(selectedPort)) return;
+          } catch (error) {
+            lastError = error;
+          }
+        }
+        if (receiveSm !== sm) return;
+
+        const ports = await serial.getPorts();
+        if (receiveSm !== sm) return;
+        for (let i = 0; i < ports.length; i++) {
+          if (ports[i].serial === serialNumber &&
+              (!selectedPort || ports[i].device_ !== selectedPort.device_)) {
+            try {
+              if (await tryPort(ports[i])) return;
+            } catch (error) {
+              lastError = error;
             }
           }
+        }
 
+        if (receiveSm !== sm) return;
+        if (lastError) {
+          handleConnectFailure(lastError);
+        } else {
           let failureMsg = 'Operation failed: could not find selected device';
           let disableControl = false;
           if (window.navigator.userAgent.indexOf("Android") !== -1) {
@@ -599,11 +645,15 @@
             disableControl = true;
           }
           connectionFailed(failureMsg, disableControl);
-        });
-        return true;
-      } else {
-        return setPortAndConnect(portOrSerialNumber);
+        }
       }
+
+      tryMatchingPorts().catch(error => {
+        if (receiveSm === sm) {
+          handleConnectFailure(error);
+        }
+      });
+      return true;
     }
 
     function handleConnectFailure(error) {
@@ -626,11 +676,12 @@
       {
         setStatus(error, 'red', 'bold');
       }
+      console.error(error);
     }
 
     // Connect to the selected port and setup callbacks
-    function connect() {
-      port.connect().then(() => {
+    function connect(candidate, sm) {
+      function setupCallbacks() {
         let receiveBuffer = new Uint8Array(0);
 
         function printPacket(pkt) {
@@ -720,7 +771,8 @@
           }
         }
 
-        port.onReceive = data => {
+        candidate.onReceive = data => {
+          if (port !== candidate || receiveSm !== sm) return;
           // Append new data to buffer
           const newData = new Uint8Array(data.buffer);
           let tmp = new Uint8Array(receiveBuffer.length + newData.length);
@@ -730,20 +782,14 @@
           processPackets();
         };
 
-        port.onReceiveError = error => {
-          if (receiveSm) {
-            cancelSm(SM_DONE_REASON_DISCONNECT);
-          } else if (port) {
-            console.error(error);
-            disconnect('Lost connection with device', 'red', 'bold');
-          }
+        candidate.onReceiveError = error => {
+          if (port !== candidate || receiveSm !== sm) return;
+          console.error(error);
+          cancelSm(SM_DONE_REASON_DISCONNECT);
         };
-      }, error => {
-        handleConnectFailure(error);
-        return false;
-      });
-
-      return true;
+      }
+      setupCallbacks();
+      return candidate.connect();
     }
 
     // Select Button - click handler

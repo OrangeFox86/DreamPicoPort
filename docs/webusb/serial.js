@@ -98,6 +98,10 @@ var serial = {};
         });
   };
 
+  serial.Port.prototype.close = function() {
+    return this.device_.close();
+  };
+
   serial.Port.prototype.disconnect = function() {
     let value = 0; // value to reset interface
     if (window.navigator.userAgent.indexOf("Mac") !== -1) {
