@@ -442,14 +442,18 @@
       // Extract the tens place (high nibble) and ones place (low nibble)
       const majorHigh = (selectedPort.major >> 4) & 0x0F;
       const majorLow = selectedPort.major & 0x0F;
-      const majorVer = (majorHigh * 10) + majorLow;
+      // Android can misinterpret USB BCD versions; prefer the firmware's product version.
+      const productVersion = /^DreamPicoPort-\S+ v(\d{1,2})\.(\d)\.(\d)$/.exec(selectedPort.name);
+      const majorVer = productVersion ? Number(productVersion[1]) : (majorHigh * 10) + majorLow;
+      const minorVer = productVersion ? Number(productVersion[2]) : selectedPort.minor;
+      const patchVer = productVersion ? Number(productVersion[3]) : selectedPort.patch;
       // Major version of 91+ are test versions
       const realMajorVer = (majorVer > 90) ? (majorVer - 90) : majorVer;
       let deviceVersion = "";
       if (realMajorVer != majorVer) {
-        deviceVersion = `(v${realMajorVer}.${selectedPort.minor}.${selectedPort.patch}+)`;
+        deviceVersion = `(v${realMajorVer}.${minorVer}.${patchVer}+)`;
       } else {
-        deviceVersion = `v${majorVer}.${selectedPort.minor}.${selectedPort.patch}`;
+        deviceVersion = `v${majorVer}.${minorVer}.${patchVer}`;
       }
       let selectedDeviceText = `Selected device: ${selectedPort.name}`;
       if (!selectedPort.name.includes(selectedSerial)) {
@@ -458,7 +462,7 @@
       if (!selectedPort.name.includes(deviceVersion)) {
         selectedDeviceText += `, ${deviceVersion}`;
       }
-      const thisVersion = [realMajorVer, selectedPort.minor, selectedPort.patch]
+      const thisVersion = [realMajorVer, minorVer, patchVer]
 
       // Enable or disable controls based on version
       testsDiagnosticsButton.style.visibility = (compareVersions(thisVersion, [1, 2, 4]) < 0) ? 'hidden' : 'visible';
