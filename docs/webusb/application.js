@@ -35,7 +35,6 @@
     let receiveSm = null; // must define name, start(), and process() in the object; optionally define done()
     let receiveSmTimeout = 150;
     let receiveSmTimeoutId = -1;
-    let offlineHint = document.querySelector('#offline-hint');
     let vmu1ARadio = document.querySelector('#vmu1-a-radio');
     let vmu2ARadio = document.querySelector('#vmu2-a-radio');
     let vmu1BRadio = document.querySelector('#vmu1-b-radio');
@@ -91,12 +90,6 @@
     const SM_DONE_REASON_CANCELED_USER = 2;
     const SM_DONE_REASON_DISCONNECT = 3;
     const SM_DONE_REASON_TIMEOUT = 4;
-
-    if (window.location.protocol !== "file:") {
-      offlineHint.innerHTML = "<strong>Hint:</strong> Press ctrl+s or cmd+s to save this page locally for offline usage.";
-    } else {
-      offlineHint.innerHTML = "";
-    }
 
     // CRC16-CCITT (XModem) implementation
     function crc16(arr) {
