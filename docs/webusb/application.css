@@ -189,9 +189,9 @@ table { width: 100%; border-collapse: collapse; }
 td { vertical-align: top; }
 #general .container table tr { display: grid; grid-template-columns: repeat(4, minmax(250px, 1fr)); gap: 18px; }
 #general .container table td { min-width: 0; }
-#general .container table td:first-child { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+#general .container table .general-options { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 #general .container label { color: #515b6f; font-size: 13px; font-weight: 650; }
-#general .container td:first-child > div { margin-bottom: 8px; }
+#general .container .general-options > div { margin-bottom: 8px; }
 .checkbox-setting { display: grid; grid-template-columns: auto minmax(0, max-content) auto; justify-content: start; align-items: center; gap: 4px; }
 .checkbox-setting .help { display: flex; }
 
@@ -259,12 +259,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: #6758d4; }
 
 @media (max-width: 1160px) {
   #general .container table tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #general .container table td:first-child { grid-column: auto; grid-row: span 4; display: block; }
+  #general .container table .general-options { grid-column: 2; grid-row: 1 / span 4; display: block; }
 }
 
 @media (max-width: 680px) {
   #general .container table tr { grid-template-columns: minmax(0, 1fr); }
-  #general .container table td:first-child { grid-row: auto; }
+  #general .container table .general-options { grid-column: auto; grid-row: auto; }
 }
 
 @media (max-width: 600px) {

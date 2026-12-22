@@ -45,28 +45,6 @@
           <table>
             <tr>
               <td>
-                <div class="checkbox-setting">
-                  <input type="checkbox" id="enable-msc-check" name="enableMsc" value="0">
-                  <label for="enable-msc-check">Enable Mass Storage Class</label>
-                  <span class="help"><button type="button" class="help-button" aria-label="About Mass Storage Class" aria-describedby="help-msc" aria-expanded="false">i</button><span class="help-tooltip" id="help-msc" role="tooltip" hidden>When checked, a simulated FAT drive will show up on connection. This is a problematic feature that is no longer supported. Controls under the VMU Memory tab replace this feature.</span></span>
-                </div>
-                <div class="checkbox-setting">
-                  <input type="checkbox" id="enable-webusb-announce-check" name="enableWebusbAnnounce" value="0" checked>
-                  <label for="enable-webusb-announce-check">WebUSB Announcement</label>
-                  <span class="help"><button type="button" class="help-button" aria-label="About WebUSB Announcement" aria-describedby="help-webusb-announce" aria-expanded="false">i</button><span class="help-tooltip" id="help-webusb-announce" role="tooltip" hidden>When checked, a browser notification will pop up when the device is attached. This notification may be annoying in some browsers.</span></span>
-                </div>
-                <div>
-                  <label for="dpad-output">D-PAD output: </label>
-                  <span class="help"><button type="button" class="help-button" aria-label="About D-PAD output" aria-describedby="help-dpad" aria-expanded="false">i</button><span class="help-tooltip" id="help-dpad" role="tooltip" hidden>Set the output for the D-PAD (firmware version 1.2.2 or later required). Hat switch enumeration may be problematic on some operating systems or applications.</span></span>
-                  <br>
-                  <select id="dpad-output" name="dpad-output">
-                    <option value="0">Hat switch (default)</option>
-                    <option value="1">Button outputs 25-28</option>
-                    <option value="2">Hat switch & buttons</option>
-                  </select>
-                </div>
-              </td>
-              <td>
                 <label for="player1-select">Controller A:</label>
                 <br>
                 <select id="player1-select" name="player1">
@@ -109,6 +87,28 @@
                   <option value="3">Auto</option>
                   <option value="4">Auto, No Disable</option>
                 </select>
+              </td>
+              <td class="general-options">
+                <div class="checkbox-setting">
+                  <input type="checkbox" id="enable-msc-check" name="enableMsc" value="0">
+                  <label for="enable-msc-check">Enable Mass Storage Class</label>
+                  <span class="help"><button type="button" class="help-button" aria-label="About Mass Storage Class" aria-describedby="help-msc" aria-expanded="false">i</button><span class="help-tooltip" id="help-msc" role="tooltip" hidden>When checked, a simulated FAT drive will show up on connection. This is a problematic feature that is no longer supported. Controls under the VMU Memory tab replace this feature.</span></span>
+                </div>
+                <div class="checkbox-setting">
+                  <input type="checkbox" id="enable-webusb-announce-check" name="enableWebusbAnnounce" value="0" checked>
+                  <label for="enable-webusb-announce-check">WebUSB Announcement</label>
+                  <span class="help"><button type="button" class="help-button" aria-label="About WebUSB Announcement" aria-describedby="help-webusb-announce" aria-expanded="false">i</button><span class="help-tooltip" id="help-webusb-announce" role="tooltip" hidden>When checked, a browser notification will pop up when the device is attached. This notification may be annoying in some browsers.</span></span>
+                </div>
+                <div>
+                  <label for="dpad-output">D-PAD output: </label>
+                  <span class="help"><button type="button" class="help-button" aria-label="About D-PAD output" aria-describedby="help-dpad" aria-expanded="false">i</button><span class="help-tooltip" id="help-dpad" role="tooltip" hidden>Set the output for the D-PAD (firmware version 1.2.2 or later required). Hat switch enumeration may be problematic on some operating systems or applications.</span></span>
+                  <br>
+                  <select id="dpad-output" name="dpad-output">
+                    <option value="0">Hat switch (default)</option>
+                    <option value="1">Button outputs 25-28</option>
+                    <option value="2">Hat switch & buttons</option>
+                  </select>
+                </div>
               </td>
             </tr>
           </table>
