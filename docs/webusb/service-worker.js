@@ -1,5 +1,5 @@
 // Increment the cache version whenever a cached app file changes.
-const CACHE_NAME = 'dream-pico-port-webusb-v12';
+const CACHE_NAME = 'dream-pico-port-webusb-v2';
 const APP_FILES = [
   './index.html',
   './application.css',
