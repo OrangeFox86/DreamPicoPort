@@ -3,6 +3,7 @@
   <head>
     <title>Dream Pico Port Settings</title>
     <link rel="icon" href="favicon.ico" type="image/x-icon">
+    <link rel="manifest" href="manifest.webmanifest">
     <script src="serial.js"></script>
     <script src="application.js"></script>
     <link rel="stylesheet" href="application.css">
@@ -439,6 +440,12 @@
         openTab({ currentTarget: firstTab }, 'general');
       }
     })();
+
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register('./service-worker.js').catch(error => {
+        console.error('Service worker registration failed:', error);
+      });
+    }
     </script>
   </body>
 </html>
