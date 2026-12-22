@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html>
   <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dream Pico Port Settings</title>
     <link rel="icon" href="favicon.ico" type="image/x-icon">
     <link rel="manifest" href="manifest.webmanifest">
@@ -9,29 +11,27 @@
     <link rel="stylesheet" href="application.css">
   </head>
   <body>
-    <div class="main-content">
-      <h1>Dream Pico Port Settings</h1>
-      This page allows you to communicate with a Dream Pico Port device to change settings and read/write VMU data over the WebUSB API.
-      <br>
-      <b>Version 1.2.0 of firmware or later must be loaded for this page to work.</b>
-      <br>
-      <b>Ensure flycast is not running while attempting to activate functions on this page</b>
-      <br>
-      See <a href="https://github.com/OrangeFox86/DreamPicoPort" target="_blank">Dream Pico Port GitHub page</a>.
+    <main class="main-content">
+      <header class="page-header">
+        <div class="brand">
+          <img src="icon-192.png" alt="" width="42" height="42">
+          <h1>Dream Pico Port Settings</h1>
+        </div>
+        <a class="project-link" href="https://github.com/OrangeFox86/DreamPicoPort" target="_blank" rel="noopener noreferrer">View on GitHub <span aria-hidden="true">&nearr;</span></a>
+      </header>
 
-      <br>
-      <br>
-      <div class="select-container">
-        <button id="select" class="button black">Select Device</button>
-        <span id="selected-device"></span>
-        <div id="status">Click Select Device to provide this page permissions to access a Dream Pico Port device</div>
-        <br>
-        <div id="versionUpdate"></div>
-      </div>
-      <br>
-      <br>
+      <p class="requirements"><strong>Before you connect</strong><span>Firmware 1.2.0 or later required</span><span>Close Flycast before using this page</span></p>
+      <section class="select-container" aria-label="Device connection">
+        <div class="connection-copy">
+          <h2>Connect your Dream Pico Port</h2>
+          <div id="status" role="status">Select your device to grant access and get started.</div>
+          <div id="selected-device"></div>
+          <div id="versionUpdate"></div>
+        </div>
+        <button id="select" class="button black">Select Device <span aria-hidden="true">&rarr;</span></button>
+      </section>
 
-      <div class="tab">
+      <div class="tab" aria-label="Settings sections">
         <button class="tablinks" onclick="openTab(event, 'general')">General Settings</button>
         <button class="tablinks" onclick="openTab(event, 'memory')">VMU Memory</button>
         <button class="tablinks" onclick="openTab(event, 'tests')">Tests</button>
@@ -44,26 +44,6 @@
         <div class="container">
           <table>
             <tr>
-              <td>
-                <div title="When checked, a simulated FAT drive will show up on connection. This is a problematic feature that is no longer supported. Controls under the VMU Memory tab replaces this feature.">
-                  <input type="checkbox" id="enable-msc-check" name="enableMsc" value="0">
-                  <label for="enable-msc-check">Enable Mass Storage Class</label>
-                </div>
-                <div title="When checked, browser notification will pop up when the device is attached. This notification may be annoying in some browsers.">
-                  <input type="checkbox" id="enable-webusb-announce-check" name="enableWebusbAnnounce" value="0" checked>
-                  <label for="enable-webusb-announce-check">WebUSB Announcement</label>
-                </div>
-                <br>
-                <div title="Set the output for the D-PAD (must have firmware version 1.2.2 or later)&#10;This is provided because the hat switch enumeration may be problematic on some OSes or applications.">
-                  <label for="dpad-output">D-PAD output: </label>
-                  <br>
-                  <select id="dpad-output" name="dpad-output">
-                    <option value="0">Hat switch (default)</option>
-                    <option value="1">Button outputs 25-28</option>
-                    <option value="2">Hat switch & buttons</option>
-                  </select>
-                </div>
-              </td>
               <td>
                 <label for="player1-select">Controller A:</label>
                 <br>
@@ -108,68 +88,86 @@
                   <option value="4">Auto, No Disable</option>
                 </select>
               </td>
+              <td class="general-options">
+                <div class="checkbox-setting">
+                  <input type="checkbox" id="enable-msc-check" name="enableMsc" value="0">
+                  <label for="enable-msc-check">Enable Mass Storage Class</label>
+                  <span class="help"><button type="button" class="help-button" aria-label="About Mass Storage Class" aria-describedby="help-msc" aria-expanded="false">i</button><span class="help-tooltip" id="help-msc" role="tooltip" hidden>When checked, a simulated FAT drive will show up on connection. This is a problematic feature that is no longer supported. Controls under the VMU Memory tab replace this feature.</span></span>
+                </div>
+                <div class="checkbox-setting">
+                  <input type="checkbox" id="enable-webusb-announce-check" name="enableWebusbAnnounce" value="0" checked>
+                  <label for="enable-webusb-announce-check">WebUSB Announcement</label>
+                  <span class="help"><button type="button" class="help-button" aria-label="About WebUSB Announcement" aria-describedby="help-webusb-announce" aria-expanded="false">i</button><span class="help-tooltip" id="help-webusb-announce" role="tooltip" hidden>When checked, a browser notification will pop up when the device is attached. This notification may be annoying in some browsers.</span></span>
+                </div>
+                <div>
+                  <label for="dpad-output">D-PAD output: </label>
+                  <span class="help"><button type="button" class="help-button" aria-label="About D-PAD output" aria-describedby="help-dpad" aria-expanded="false">i</button><span class="help-tooltip" id="help-dpad" role="tooltip" hidden>Set the output for the D-PAD (firmware version 1.2.2 or later required). Hat switch enumeration may be problematic on some operating systems or applications.</span></span>
+                  <br>
+                  <select id="dpad-output" name="dpad-output">
+                    <option value="0">Hat switch (default)</option>
+                    <option value="1">Button outputs 25-28</option>
+                    <option value="2">Hat switch & buttons</option>
+                  </select>
+                </div>
+              </td>
             </tr>
           </table>
         </div>
-        <br>
-        <br>
-        <div class="save-container" style="text-align: center;">
-          <button id="save" class="button black">Save</button>
+        <div class="save-container">
+          <button id="save" class="button black">Save settings</button>
           <span id="save-status"></span>
         </div>
-        <br>
-        <br>
-        <label for="detection-types-table">Controller Detection Types:</label>
+        <h3>Controller detection types</h3>
         <table id="detection-types-table">
-          <tr style="height: 30px;">
-            <td style="text-align: right; width: 200px; background-color: #cfcfcf;">
-              <b>Disabled:&nbsp;&nbsp;&nbsp;</b>
+          <tr>
+            <td>
+              <b>Disabled</b>
             </td>
-            <td style="text-align: left; background-color: #f0f0f0;">
+            <td>
               Always disable USB gamepad and all controller communication
             </td>
           </tr>
-          <tr style="height: 30px;">
-            <td style="text-align: right; width: 200px; background-color: #cfcfcf;">
-              <b>Enabled:&nbsp;&nbsp;&nbsp;</b>
+          <tr>
+            <td>
+              <b>Enabled</b>
             </td>
-            <td style="background-color: #f0f0f0;">
+            <td>
               Always enable USB gamepad and controller detection/communication
             </td>
           </tr>
-          <tr style="height: 30px;">
-            <td style="text-align: right; width: 200px; background-color: #cfcfcf;">
-              <b>Disabled, Enable On Detect:&nbsp;&nbsp;&nbsp;</b>
+          <tr>
+            <td>
+              <b>Disabled, Enable On Detect</b>
             </td>
-            <td style="background-color: #f0f0f0;">
+            <td>
               Disable USB gamepad on power up, listen for controller, switch to Enabled and save on detection
             </td>
           </tr>
-          <tr style="height: 30px;">
-            <td style="text-align: right; width: 200px; background-color: #cfcfcf;">
-              <b>Auto:&nbsp;&nbsp;&nbsp;</b>
+          <tr>
+            <td>
+              <b>Auto</b>
+              <span class="help"><button type="button" class="help-button" aria-label="About Auto controller detection" aria-describedby="help-controller-auto" aria-expanded="false">i</button><span class="help-tooltip" id="help-controller-auto" role="tooltip" hidden>In Auto modes, changing the number of controllers refreshes the USB interface and interrupts communication. On mobile devices, USB power may be cut when the device is no longer detected.</span></span>
             </td>
-            <td style="background-color: #f0f0f0;">
-              Automatically enable USB gamepad once detected and disable once removed*
+            <td>
+              Automatically enable USB gamepad once detected and disable once removed
             </td>
           </tr>
-          <tr style="height: 30px;">
-            <td style="text-align: right; width: 200px; background-color: #cfcfcf;">
-              <b>Auto, No Disable:&nbsp;&nbsp;&nbsp;</b>
+          <tr>
+            <td>
+              <b>Auto, No Disable</b>
+              <span class="help"><button type="button" class="help-button" aria-label="About Auto, No Disable controller detection" aria-describedby="help-controller-auto-no-disable" aria-expanded="false">i</button><span class="help-tooltip" id="help-controller-auto-no-disable" role="tooltip" hidden>In Auto modes, changing the number of controllers refreshes the USB interface and interrupts communication. On mobile devices, USB power may be cut when the device is no longer detected.</span></span>
             </td>
-            <td style="background-color: #f0f0f0;">
-              Automatically enable USB gamepad once detected, don't disable until power loss*
+            <td>
+              Automatically enable USB gamepad once detected, don't disable until power loss
             </td>
           </tr>
         </table>
-        * Take note that the entire USB interface needs to be refreshed in order to change the number of controllers
-        available to the host system over USB. You will experience interruptions in communication during these
-        operations. This may be problematic on mobile devices where USB power is cut once the USB device is no longer
-        detected.
       </div>
 
       <!-- VMU Memory content -->
       <div id="memory" class="tabcontent">
+        <p class="scroll-hint">Scroll horizontally to see all controllers.</p>
+        <div class="table-scroll">
         <table>
           <tr>
             <td style="text-align: center;">
@@ -222,201 +220,180 @@
             </td>
           </tr>
         </table>
-        <br>
-        <br>
-        <div style="text-align: center;">
-            <button id="read-vmu" class="button black">Read Selected VMU</button>&nbsp;&nbsp;&nbsp;
+        </div>
+        <div class="action-row">
+            <button id="read-vmu" class="button black">Read Selected VMU</button>
             <button id="write-vmu" class="button black">Write Selected VMU</button>
         </div>
       </div>
 
       <!-- Tests -->
       <div id="tests" class="tabcontent">
-        <div style="text-align: center;">
+        <div class="action-row">
           <button id="tests-profile" class="button black" title="Click to get the device info of all connected peripherals">Get Device Information</button>
-          &nbsp;&nbsp;&nbsp;&nbsp;
           <button id="tests-basic" class="button black" title="Click to run basic testing for VMU and Puru Puru Packs">Basic Tests</button>
-          &nbsp;&nbsp;&nbsp;&nbsp;
           <button id="tests-stress" class="button black" title="Click to run stress testing for VMU and Puru Puru Packs which will attempt to flood the DreamPicoPort with commands and use as much power the Puru Puru packs will draw">Vibration Stress Test</button>
-          &nbsp;&nbsp;&nbsp;&nbsp;
           <button id="tests-diagnostics" class="button black" title="Click to pull current diagnostic data">Get Diagnostics</button>
         </div>
-        <br>
         <div id="tests-status"></div>
       </div>
 
       <!-- Advanced Settings content -->
       <div id="advanced" class="tabcontent">
-        <div style="text-align: center;">
-          <h2>WARNING: Do not change these settings unless you know what you are doing!</h2>
-          <b>Damage to the GPIO may occur if these settings don't match your hardware configuration.</b>
+        <div class="warning">
+          <strong>Change these settings with care.</strong>
+          <p>Damage to the GPIO may occur if these settings don't match your hardware configuration.</p>
         </div>
-        <br>
-        <br>
-        <table>
-          <tr>
-            <td style="text-align: center;">
-              Controller A GPIO Values
-            </td>
-            <td style="text-align: center;">
-              Controller B GPIO Values
-            </td>
-            <td style="text-align: center;">
-              Controller C GPIO Values
-            </td>
-            <td style="text-align: center;">
-              Controller D GPIO Values
-            </td>
-          </tr>
-          <tr>
-            <td style="text-align: right;">
+        <div class="gpio-grid">
+          <fieldset class="gpio-controller">
+            <legend>Controller A GPIO Values</legend>
+            <div class="gpio-pin">
               <label for="gpio-a">SDCK-A:</label>
               <input type="text" id="gpio-a" name="gpio-a" minlength="0" maxlength="3" size="4" value="10" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-            </td>
-            <td style="text-align: right;">
-              <label for="gpio-b">SDCK-A:</label>
-              <input type="text" id="gpio-b" name="gpio-b" minlength="0" maxlength="3" size="4" value="12" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-            </td>
-            <td style="text-align: right;">
-              <label for="gpio-c">SDCK-A:</label>
-              <input type="text" id="gpio-c" name="gpio-c" minlength="0" maxlength="3" size="4" value="18" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-            </td>
-            <td style="text-align: right;">
-              <label for="gpio-d">SDCK-A:</label>
-              <input type="text" id="gpio-d" name="gpio-d" minlength="0" maxlength="3" size="4" value="20" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-            </td>
-          </tr>
-          <tr>
-            <td style="text-align: right;">
-              <label for="gpio-a-sdck-b">SDCK-B:</label>
-              <span id="gpio-a-sdck-b" style="text-align: left; width: 8ch; display: inline-block;">11</span>
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <script>
-              document.getElementById('gpio-a').addEventListener('input', function() {
-                var val = parseInt(this.value, 10);
-                document.getElementById('gpio-a-sdck-b').textContent = isNaN(val) ? 'Disabled' : (val + 1);
-              });
-              </script>
-            </td>
-            <td style="text-align: right;">
-              <label for="gpio-b-sdck-b">SDCK-B:</label>
-              <span id="gpio-b-sdck-b" style="text-align: left; width: 8ch; display: inline-block;">13</span>
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <script>
-              document.getElementById('gpio-b').addEventListener('input', function() {
-                var val = parseInt(this.value, 10);
-                document.getElementById('gpio-b-sdck-b').textContent = isNaN(val) ? 'Disabled' : (val + 1);
-              });
-              </script>
-            </td>
-            <td style="text-align: right;">
-              <label for="gpio-c-sdck-b">SDCK-B:</label>
-              <span id="gpio-c-sdck-b" style="text-align: left; width: 8ch; display: inline-block;">19</span>
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <script>
-              document.getElementById('gpio-c').addEventListener('input', function() {
-                var val = parseInt(this.value, 10);
-                document.getElementById('gpio-c-sdck-b').textContent = isNaN(val) ? 'Disabled' : (val + 1);
-              });
-              </script>
-            </td>
-            <td style="text-align: right;">
-              <label for="gpio-d-sdck-b">SDCK-B:</label>
-              <span id="gpio-d-sdck-b" style="text-align: left; width: 8ch; display: inline-block;">21</span>
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <script>
-              document.getElementById('gpio-d').addEventListener('input', function() {
-                var val = parseInt(this.value, 10);
-                document.getElementById('gpio-d-sdck-b').textContent = isNaN(val) ? 'Disabled' : (val + 1);
-              });
-              </script>
-            </td>
-          </tr>
-
-          <tr>
-            <td style="text-align: right;">
+            </div>
+            <div class="gpio-pin"><span class="gpio-label">SDCK-B:</span><span id="gpio-a-sdck-b">11</span></div>
+            <div class="gpio-pin">
               <label for="gpio-dir-a">DIR:</label>
               <input type="text" id="gpio-dir-a" name="gpio-dir-a" minlength="0" maxlength="3" size="4" value="6" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-            </td>
-            <td style="text-align: right;">
+            </div>
+            <div class="gpio-checkbox"><input type="checkbox" id="dir-out-high-a" name="dir-out-high-a" checked> <label for="dir-out-high-a">DIR Output HIGH</label></div>
+          </fieldset>
+          <fieldset class="gpio-controller">
+            <legend>Controller B GPIO Values</legend>
+            <div class="gpio-pin">
+              <label for="gpio-b">SDCK-A:</label>
+              <input type="text" id="gpio-b" name="gpio-b" minlength="0" maxlength="3" size="4" value="12" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
+            </div>
+            <div class="gpio-pin"><span class="gpio-label">SDCK-B:</span><span id="gpio-b-sdck-b">13</span></div>
+            <div class="gpio-pin">
               <label for="gpio-dir-b">DIR:</label>
               <input type="text" id="gpio-dir-b" name="gpio-dir-b" minlength="0" maxlength="3" size="4" value="7" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-            </td>
-            <td style="text-align: right;">
+            </div>
+            <div class="gpio-checkbox"><input type="checkbox" id="dir-out-high-b" name="dir-out-high-b" checked> <label for="dir-out-high-b">DIR Output HIGH</label></div>
+          </fieldset>
+          <fieldset class="gpio-controller">
+            <legend>Controller C GPIO Values</legend>
+            <div class="gpio-pin">
+              <label for="gpio-c">SDCK-A:</label>
+              <input type="text" id="gpio-c" name="gpio-c" minlength="0" maxlength="3" size="4" value="18" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
+            </div>
+            <div class="gpio-pin"><span class="gpio-label">SDCK-B:</span><span id="gpio-c-sdck-b">19</span></div>
+            <div class="gpio-pin">
               <label for="gpio-dir-c">DIR:</label>
               <input type="text" id="gpio-dir-c" name="gpio-dir-c" minlength="0" maxlength="3" size="4" value="26" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-            </td>
-            <td style="text-align: right;">
+            </div>
+            <div class="gpio-checkbox"><input type="checkbox" id="dir-out-high-c" name="dir-out-high-c" checked> <label for="dir-out-high-c">DIR Output HIGH</label></div>
+          </fieldset>
+          <fieldset class="gpio-controller">
+            <legend>Controller D GPIO Values</legend>
+            <div class="gpio-pin">
+              <label for="gpio-d">SDCK-A:</label>
+              <input type="text" id="gpio-d" name="gpio-d" minlength="0" maxlength="3" size="4" value="20" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
+            </div>
+            <div class="gpio-pin"><span class="gpio-label">SDCK-B:</span><span id="gpio-d-sdck-b">21</span></div>
+            <div class="gpio-pin">
               <label for="gpio-dir-d">DIR:</label>
               <input type="text" id="gpio-dir-d" name="gpio-dir-d" minlength="0" maxlength="3" size="4" value="27" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-            </td>
-          </tr>
-          <tr>
-            <td style="text-align: center;">
-              <input type="checkbox" id="dir-out-high-a" name="dir-out-high-a" checked>
-              <label for="dir-out-high-a">DIR Output HIGH</label>
-            </td>
-            <td style="text-align: center;">
-              <input type="checkbox" id="dir-out-high-b" name="dir-out-high-b" checked>
-              <label for="dir-out-high-b">DIR Output HIGH</label>
-            </td>
-            <td style="text-align: center;">
-              <input type="checkbox" id="dir-out-high-c" name="dir-out-high-c" checked>
-              <label for="dir-out-high-c">DIR Output HIGH</label>
-            </td>
-            <td style="text-align: center;">
-              <input type="checkbox" id="dir-out-high-d" name="dir-out-high-d" checked>
-              <label for="dir-out-high-d">DIR Output HIGH</label>
-            </td>
-          </tr>
-        </table>
-        <br>
-        <div style="text-align: center;">
-          <label for="gpio-led">LED*:</label>
-          <input type="text" id="gpio-led" name="gpio-led" minlength="0" maxlength="3" size="4" value="25" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
-          &nbsp;&nbsp;&nbsp;
-          <label for="gpio-simple-led">Simple LED*:</label>
-          <input type="text" id="gpio-simple-led" name="gpio-simple-led" minlength="0" maxlength="3" size="4" value="" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
+            </div>
+            <div class="gpio-checkbox"><input type="checkbox" id="dir-out-high-d" name="dir-out-high-d" checked> <label for="dir-out-high-d">DIR Output HIGH</label></div>
+          </fieldset>
         </div>
-        <br>
-        <br>
-        <div style="text-align: center;">
+        <div class="led-settings">
+          <div>
+            <span class="help"><button type="button" class="help-button" aria-label="About LED" aria-describedby="help-led" aria-expanded="false">i</button><span class="help-tooltip" id="help-led" role="tooltip" hidden>LED turns on when USB is connected, reacts to button presses on any connected controller, and turns off when USB is disconnected.</span></span>
+            <label for="gpio-led">LED:</label>
+            <input type="text" id="gpio-led" name="gpio-led" minlength="0" maxlength="3" size="4" value="25" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
+          </div>
+          <div>
+            <span class="help"><button type="button" class="help-button" aria-label="About Simple LED" aria-describedby="help-simple-led" aria-expanded="false">i</button><span class="help-tooltip" id="help-simple-led" role="tooltip" hidden>Simple LED stays on when USB is connected and turns off when disconnected. It does not react to button presses.</span></span>
+            <label for="gpio-simple-led">Simple LED:</label>
+            <input type="text" id="gpio-simple-led" name="gpio-simple-led" minlength="0" maxlength="3" size="4" value="" inputmode="numeric" pattern="[0-9]*" placeholder="Disabled" oninput="this.value = this.value.replace(/[^0-9]/g, '');">
+          </div>
+        </div>
+        <div class="gpio-footer">
           <button id="save-advanced" class="button black">Save</button>
-          <br>
-          <br>
-          <b>For any GPIO setting, leave blank to disable.</b>
-          <br>
-          <br>
-          *Simple LED stays on when USB connected and turns off when disconnected. The normal LED setting also reacts to button presses on any connected controller.
+          <p><b>For any GPIO setting, leave blank to disable.</b></p>
         </div>
       </div>
 
       <!-- Reset Settings content -->
       <div id="reset" class="tabcontent">
-        <div style="text-align: center;">
+        <div class="action-row">
             <button id="reset-settings" class="button black">Reset All Settings</button>
         </div>
       </div>
 
-      <br>
-      <div id="progress-container" style="text-align: center; width: 60%; margin: 20px auto; display: none;">
-        <progress id="progress" value="0" max="100" style="width: 100%; height: 24px;"></progress>
-        <span id="progress-label" style="margin-left: 12px;">0%</span>
-        <br>
-        <br>
+      <div id="progress-container" style="display: none;">
+        <progress id="progress" value="0" max="100"></progress>
+        <span id="progress-label">0%</span>
         <button id="cancel-button" class="button black">Cancel</button>
       </div>
-    </div>
+    </main>
 
     <script>
+    const helpItems = document.querySelectorAll('.help');
+    let pinnedHelp = null;
+
+    function hideHelp(help) {
+      help.querySelector('.help-tooltip').hidden = true;
+      help.querySelector('.help-button').setAttribute('aria-expanded', 'false');
+      if (pinnedHelp === help) pinnedHelp = null;
+    }
+
+    function showHelp(help) {
+      helpItems.forEach(item => { if (item !== help) hideHelp(item); });
+      const tooltip = help.querySelector('.help-tooltip');
+      tooltip.hidden = false;
+      help.querySelector('.help-button').setAttribute('aria-expanded', 'true');
+      tooltip.style.left = '0px';
+      tooltip.style.top = '100%';
+      const bounds = tooltip.getBoundingClientRect();
+      tooltip.style.left = Math.max(8 - bounds.left, Math.min(0, document.documentElement.clientWidth - 8 - bounds.right)) + 'px';
+      if (bounds.bottom > innerHeight && bounds.height < help.getBoundingClientRect().top) {
+        tooltip.style.top = -bounds.height + 'px';
+      }
+    }
+
+    helpItems.forEach(help => {
+      const button = help.querySelector('.help-button');
+      help.addEventListener('pointerenter', event => {
+        if (event.pointerType !== 'touch') showHelp(help);
+      });
+      help.addEventListener('pointerleave', () => {
+        if (pinnedHelp !== help && !button.matches(':focus-visible')) hideHelp(help);
+      });
+      button.addEventListener('focus', () => showHelp(help));
+      button.addEventListener('blur', () => {
+        if (pinnedHelp !== help && !help.matches(':hover')) hideHelp(help);
+      });
+      button.addEventListener('click', () => {
+        if (pinnedHelp === help) {
+          hideHelp(help);
+        } else {
+          showHelp(help);
+          pinnedHelp = help;
+        }
+      });
+    });
+    document.addEventListener('click', event => {
+      if (pinnedHelp && !pinnedHelp.contains(event.target)) hideHelp(pinnedHelp);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') helpItems.forEach(hideHelp);
+    });
+    window.addEventListener('resize', () => {
+      helpItems.forEach(help => {
+        if (!help.querySelector('.help-tooltip').hidden) showHelp(help);
+      });
+    });
+
+    ['a', 'b', 'c', 'd'].forEach(function(port) {
+      document.getElementById('gpio-' + port).addEventListener('input', function() {
+        var val = parseInt(this.value, 10);
+        document.getElementById('gpio-' + port + '-sdck-b').textContent = isNaN(val) ? 'Disabled' : (val + 1);
+      });
+    });
+
     function openTab(evt, tabName) {
       var i, tabcontent, tablinks;
       tabcontent = document.getElementsByClassName("tabcontent");
@@ -426,10 +403,12 @@
       tablinks = document.getElementsByClassName("tablinks");
       for (i = 0; i < tablinks.length; i++) {
         tablinks[i].className = tablinks[i].className.replace(" active", "");
+        tablinks[i].setAttribute('aria-pressed', 'false');
       }
       document.getElementById(tabName).style.display = "block";
       if (evt) {
         evt.currentTarget.className += " active";
+        evt.currentTarget.setAttribute('aria-pressed', 'true');
       }
     }
     (function() {
