@@ -89,16 +89,6 @@
                 </select>
               </td>
               <td class="general-options">
-                <div class="checkbox-setting">
-                  <input type="checkbox" id="enable-msc-check" name="enableMsc" value="0">
-                  <label for="enable-msc-check">Enable Mass Storage Class</label>
-                  <span class="help"><button type="button" class="help-button" aria-label="About Mass Storage Class" aria-describedby="help-msc" aria-expanded="false">i</button><span class="help-tooltip" id="help-msc" role="tooltip" hidden>When checked, a simulated FAT drive will show up on connection. This is a problematic feature that is no longer supported. Controls under the VMU Memory tab replace this feature.</span></span>
-                </div>
-                <div class="checkbox-setting">
-                  <input type="checkbox" id="enable-webusb-announce-check" name="enableWebusbAnnounce" value="0" checked>
-                  <label for="enable-webusb-announce-check">WebUSB Announcement</label>
-                  <span class="help"><button type="button" class="help-button" aria-label="About WebUSB Announcement" aria-describedby="help-webusb-announce" aria-expanded="false">i</button><span class="help-tooltip" id="help-webusb-announce" role="tooltip" hidden>When checked, a browser notification will pop up when the device is attached. This notification may be annoying in some browsers.</span></span>
-                </div>
                 <div>
                   <label for="dpad-output">D-PAD output: </label>
                   <span class="help"><button type="button" class="help-button" aria-label="About D-PAD output" aria-describedby="help-dpad" aria-expanded="false">i</button><span class="help-tooltip" id="help-dpad" role="tooltip" hidden>Set the output for the D-PAD (firmware version 1.2.2 or later required). Hat switch enumeration may be problematic on some operating systems or applications.</span></span>
@@ -109,12 +99,22 @@
                     <option value="2">Hat switch & buttons</option>
                   </select>
                 </div>
+                <div class="checkbox-setting">
+                  <input type="checkbox" id="enable-webusb-announce-check" name="enableWebusbAnnounce" value="0" checked>
+                  <label for="enable-webusb-announce-check">WebUSB Announcement</label>
+                  <span class="help"><button type="button" class="help-button" aria-label="About WebUSB Announcement" aria-describedby="help-webusb-announce" aria-expanded="false">i</button><span class="help-tooltip" id="help-webusb-announce" role="tooltip" hidden>When checked, a browser notification will pop up when the device is attached. This notification may be annoying in some browsers.</span></span>
+                </div>
+                <div class="checkbox-setting">
+                  <input type="checkbox" id="enable-msc-check" name="enableMsc" value="0">
+                  <label for="enable-msc-check">Enable Mass Storage Class</label>
+                  <span class="help"><button type="button" class="help-button" aria-label="About Mass Storage Class" aria-describedby="help-msc" aria-expanded="false">i</button><span class="help-tooltip" id="help-msc" role="tooltip" hidden>When checked, a simulated FAT drive will show up on connection. This is a problematic feature that is no longer supported. Controls under the VMU Memory tab replace this feature.</span></span>
+                </div>
               </td>
             </tr>
           </table>
         </div>
         <div class="save-container">
-          <button id="save" class="button black">Save settings</button>
+          <button id="save" class="button black">Save Settings</button>
           <span id="save-status"></span>
         </div>
         <h3>Controller detection types</h3>
@@ -146,7 +146,7 @@
           <tr>
             <td>
               <b>Auto</b>
-              <span class="help"><button type="button" class="help-button" aria-label="About Auto controller detection" aria-describedby="help-controller-auto" aria-expanded="false">i</button><span class="help-tooltip" id="help-controller-auto" role="tooltip" hidden>In Auto modes, changing the number of controllers refreshes the USB interface and interrupts communication. On mobile devices, USB power may be cut when the device is no longer detected.</span></span>
+              <span class="help"><button type="button" class="help-button" aria-label="About Auto controller detection" aria-describedby="help-controller-auto" aria-expanded="false">i</button><span class="help-tooltip" id="help-controller-auto" role="tooltip" hidden>In Auto modes, changing the number of controllers refreshes the USB interface and interrupts communication.</span></span>
             </td>
             <td>
               Automatically enable USB gamepad once detected and disable once removed
@@ -155,7 +155,7 @@
           <tr>
             <td>
               <b>Auto, No Disable</b>
-              <span class="help"><button type="button" class="help-button" aria-label="About Auto, No Disable controller detection" aria-describedby="help-controller-auto-no-disable" aria-expanded="false">i</button><span class="help-tooltip" id="help-controller-auto-no-disable" role="tooltip" hidden>In Auto modes, changing the number of controllers refreshes the USB interface and interrupts communication. On mobile devices, USB power may be cut when the device is no longer detected.</span></span>
+              <span class="help"><button type="button" class="help-button" aria-label="About Auto, No Disable controller detection" aria-describedby="help-controller-auto-no-disable" aria-expanded="false">i</button><span class="help-tooltip" id="help-controller-auto-no-disable" role="tooltip" hidden>In Auto modes, changing the number of controllers refreshes the USB interface and interrupts communication.</span></span>
             </td>
             <td>
               Automatically enable USB gamepad once detected, don't disable until power loss
