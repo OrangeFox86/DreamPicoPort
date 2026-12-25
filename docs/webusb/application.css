@@ -218,14 +218,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: #6758d4; }
 #detection-types-table td:first-child { width: 220px; color: #394258; background: #f7f8fb; }
 #detection-types-table td:last-child { color: #667085; }
 
-.table-scroll { overflow-x: auto; }
-.scroll-hint { display: none; margin: 0 0 8px; color: #737c8e; font-size: 12px; }
-#memory table { min-width: 460px; }
-#memory td { padding: 12px; border-bottom: 1px solid #eceef4; }
-#memory tr:first-child td { color: #394258; font-weight: 700; }
-.gpio-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.gpio-controller { min-width: 0; margin: 0; padding: 0; border: 0; }
-.gpio-controller legend { width: 100%; padding: 0; color: #394258; font-weight: 700; text-align: center; }
+.memory-grid, .gpio-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.memory-controller, .gpio-controller { min-width: 0; margin: 0; padding: 0; border: 0; }
+.memory-controller legend, .gpio-controller legend { width: 100%; padding: 0; color: #394258; font-weight: 700; text-align: center; }
+.memory-option { padding: 12px; border-bottom: 1px solid #eceef4; text-align: center; }
 .gpio-pin { display: grid; grid-template-columns: 4.5rem 7rem; justify-content: center; align-items: center; gap: 4px; margin-top: 6px; }
 .gpio-pin label, .gpio-label { text-align: right; }
 .gpio-pin input { width: 100%; }
@@ -277,7 +273,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: #6758d4; }
   .select-container { border-left-color: #a398ff; }
   #status, #selected-device, #versionUpdate, #progress-label { color: #c2c9dc; }
   #status code { background: #30374b; color: #edf0fa; }
-  .requirements, .scroll-hint { color: #c2c9dc; }
+  .requirements { color: #c2c9dc; }
   .requirements strong { color: #e0e5f2; }
   .requirements span::before { color: #a99eff; }
   .tab { background: #151a28; border-color: #424a60; }
@@ -292,19 +288,19 @@ input[type="checkbox"], input[type="radio"] { accent-color: #6758d4; }
   #general .container label { color: #d3d9e8; }
   select, input[type="text"] { background: #272e40; border-color: #77829a; color: #f4f6ff; }
   input[type="checkbox"], input[type="radio"], #progress { accent-color: #b1a7ff; }
-  #detection-types-table, #detection-types-table td, #memory td { border-color: #515b72; }
+  #detection-types-table, #detection-types-table td, .memory-option { border-color: #515b72; }
   #detection-types-table td:first-child { color: #edf0fa; background: #2a3041; }
   #detection-types-table td:last-child { color: #d0d6e5; }
-  #memory tr:first-child td, .gpio-controller legend { color: #edf0fa; }
+  .memory-controller legend, .gpio-controller legend { color: #edf0fa; }
   .warning { background: #3b2d1b; border-color: #a67c3c; color: #ffe0aa; }
 }
 
 @media (max-width: 1000px) {
-  .gpio-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .memory-grid, .gpio-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 }
 
 @media (max-width: 600px) {
-  .gpio-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .memory-grid, .gpio-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
 
 @media (max-width: 1160px) {
@@ -330,5 +326,4 @@ input[type="checkbox"], input[type="radio"] { accent-color: #6758d4; }
   .tabcontent { padding: 18px; }
   #detection-types-table td { display: block; width: 100% !important; }
   #detection-types-table td:first-child { padding-bottom: 5px; border-bottom: 0; }
-  .scroll-hint { display: block; }
 }
