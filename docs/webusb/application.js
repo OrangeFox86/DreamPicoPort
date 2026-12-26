@@ -77,6 +77,130 @@
     let testsDiagnosticsButton = document.querySelector('#tests-diagnostics');
     let testsStatusDisplay = document.querySelector('#tests-status');
 
+    const controllersTab = document.querySelector('#controllers-tab');
+    const controllersPanel = document.querySelector('#controllers');
+    const controllersStatus = document.querySelector('#controllers-status');
+    const controllersGrid = document.querySelector('#controllers-grid');
+    const controllerTemplate = document.querySelector('#controller-template');
+    const controllerCards = new Map();
+    let controllerFrame = null;
+
+    function controllerLetter(gamepad) {
+      switch (gamepad.buttons.length) {
+        case 32:
+        case 31: return 'A';
+        case 30: return 'B';
+        case 29: return 'C';
+        case 28: return 'D';
+        default: return null;
+      }
+    }
+
+    function matchesSelectedSerial(id) {
+      const description = id.toLowerCase();
+      const serialNumber = selectedSerial.toLowerCase();
+      let index = description.indexOf(serialNumber);
+      while (index !== -1) {
+        const before = description[index - 1] || '';
+        const after = description[index + serialNumber.length] || '';
+        if (!/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after)) return true;
+        index = description.indexOf(serialNumber, index + 1);
+      }
+      return false;
+    }
+
+    function updateControllerCard(card, gamepad) {
+      card.querySelectorAll('[data-button]').forEach(element => {
+        const button = gamepad.buttons[Number(element.dataset.button)];
+        const axisAttribute = element.getAttribute('digital-trigger');
+        let axisPressed = false;
+
+        if (axisAttribute !== null) {
+          const index = Number(axisAttribute);
+          const value = gamepad.axes[Math.abs(index)];
+          axisPressed = index < 0 ? value < -0.5 : value > 0.5;
+        }
+
+        element.classList.toggle('pressed', Boolean(button?.pressed || axisPressed));
+      });
+      card.querySelectorAll('[data-trigger]').forEach(element => {
+        element.value = gamepad.axes[Number(element.dataset.trigger)];
+      });
+      const x = Math.max(-1, Math.min(1, gamepad.axes[0]));
+      const y = Math.max(-1, Math.min(1, gamepad.axes[1]));
+      const marker = card.querySelector('.controller-stick-marker');
+      marker.style.left = `${50 + x * 29}%`;
+      marker.style.top = `${50 + y * 29}%`;
+      card.querySelector('.controller-analog span').textContent = `${x.toFixed(2)}, ${y.toFixed(2)}`;
+    }
+
+    function updateControllers() {
+      controllerFrame = null;
+      if (controllersPanel.style.display !== 'block') return;
+
+      let message = '';
+      const gamepads = new Map();
+      if (!navigator.getGamepads) {
+        message = 'The Gamepad API is not available in this browser.';
+      } else if (!selectedSerial) {
+        message = 'Select a device to view its controllers.';
+      } else {
+        try {
+          for (const gamepad of navigator.getGamepads()) {
+            if (!gamepad || !matchesSelectedSerial(gamepad.id)) continue;
+            const letter = controllerLetter(gamepad);
+            if (!letter || gamepad.axes.length < 2) {
+              message = `A matching gamepad has an unsupported layout (${gamepad.buttons.length} buttons, ${gamepad.axes.length} axes).`;
+              continue;
+            }
+            if (gamepads.has(letter)) {
+              message = `Multiple gamepads report controller ${letter}; unable to identify controllers reliably.`;
+              gamepads.clear();
+              break;
+            }
+            gamepads.set(letter, gamepad);
+          }
+          if (!message && gamepads.size === 0) {
+            message = 'No controllers detected for the selected device. Press a controller button to let the browser detect it.';
+          }
+        } catch (error) {
+          console.error('Unable to read gamepads:', error);
+          message = 'Unable to read controllers. Check browser permissions and try reopening this tab.';
+          controllersStatus.textContent = message;
+          controllersGrid.replaceChildren();
+          controllerCards.clear();
+          return;
+        }
+      }
+
+      if (controllersStatus.textContent !== message) controllersStatus.textContent = message;
+      for (const [letter, card] of controllerCards) {
+        if (!gamepads.has(letter)) {
+          card.remove();
+          controllerCards.delete(letter);
+        }
+      }
+      for (const letter of ['A', 'B', 'C', 'D']) {
+        const gamepad = gamepads.get(letter);
+        if (!gamepad) continue;
+        let card = controllerCards.get(letter);
+        if (!card) {
+          card = controllerTemplate.content.firstElementChild.cloneNode(true);
+          card.querySelector('h3').textContent = `Controller ${letter}`;
+          card.dataset.controller = letter;
+          controllerCards.set(letter, card);
+          const next = Array.from(controllersGrid.children).find(element => element.dataset.controller > letter);
+          controllersGrid.insertBefore(card, next || null);
+        }
+        updateControllerCard(card, gamepad);
+      }
+      if (navigator.getGamepads) controllerFrame = requestAnimationFrame(updateControllers);
+    }
+
+    controllersTab.addEventListener('click', () => {
+      if (controllerFrame === null) updateControllers();
+    });
+
     let lastReceivedReleaseTag = null;
 
     const CMD_OK = 0x0A; // Command success

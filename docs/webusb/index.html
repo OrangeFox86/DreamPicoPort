@@ -34,6 +34,7 @@
       <div class="tab" aria-label="Settings sections">
         <button class="tablinks" onclick="openTab(event, 'general')">General Settings</button>
         <button class="tablinks" onclick="openTab(event, 'memory')">VMU Memory</button>
+        <button class="tablinks" id="controllers-tab" onclick="openTab(event, 'controllers')">Controllers</button>
         <button class="tablinks" onclick="openTab(event, 'tests')">Tests</button>
         <button class="tablinks" onclick="openTab(event, 'advanced')">GPIO Settings</button>
         <button class="tablinks" onclick="openTab(event, 'reset')">Reset Settings</button>
@@ -216,6 +217,40 @@
             <button id="read-vmu" class="button black">Read Selected VMU</button>
             <button id="write-vmu" class="button black">Write Selected VMU</button>
         </div>
+      </div>
+
+      <!-- Live controller input -->
+      <div id="controllers" class="tabcontent">
+        <p id="controllers-status" role="status">Select a device to view its controllers.</p>
+        <div id="controllers-grid" class="controllers-grid"></div>
+        <template id="controller-template">
+          <section class="controller-card">
+            <h3></h3>
+            <div class="controller-triggers">
+              <div>L <progress data-trigger="2" max="1" value="0" aria-label="Left trigger"></progress></div>
+              <div>R <progress data-trigger="5" max="1" value="0" aria-label="Right trigger"></progress></div>
+            </div>
+            <div class="controller-face">
+              <div class="controller-stick" aria-label="Analog stick">
+                <span class="controller-stick-marker"></span>
+              </div>
+              <div class="controller-dpad" aria-label="Directional pad">
+                <span class="dpad-up" data-button="24" digital-trigger="-7" aria-label="Up">&#9650;</span>
+                <span class="dpad-left" data-button="26" digital-trigger="-6" aria-label="Left">&#9664;</span>
+                <span class="dpad-right" data-button="27" digital-trigger="6" aria-label="Right">&#9654;</span>
+                <span class="dpad-down" data-button="25" digital-trigger="7" aria-label="Down">&#9660;</span>
+              </div>
+              <span class="controller-start" data-button="11">START</span>
+              <div class="controller-buttons">
+                <span class="face-y" data-button="4">Y</span>
+                <span class="face-x" data-button="3">X</span>
+                <span class="face-b" data-button="1">B</span>
+                <span class="face-a" data-button="0">A</span>
+              </div>
+            </div>
+            <p class="controller-analog">Stick: <span>0.00, 0.00</span></p>
+          </section>
+        </template>
       </div>
 
       <!-- Tests -->
