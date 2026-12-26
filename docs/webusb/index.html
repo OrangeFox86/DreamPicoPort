@@ -231,16 +231,25 @@
               <div>R <progress data-trigger="5" max="1" value="0" aria-label="Right trigger"></progress></div>
             </div>
             <div class="controller-face">
+              <svg class="controller-shell" viewBox="0 0 400 340" aria-hidden="true" focusable="false">
+                <circle class="controller-body" cx="205" cy="150" r="145" />
+                <path class="controller-panel" d="M138 22 A145 145 0 0 1 272 22 V142 C272 182 243 211 205 211 C167 211 138 182 138 142 Z" />
+                <path class="controller-panel-edge" d="M138 22 V142 C138 182 167 211 205 211 C243 211 272 182 272 142 V22" />
+              </svg>
               <div class="controller-stick" aria-label="Analog stick">
                 <span class="controller-stick-marker"></span>
               </div>
               <div class="controller-dpad" aria-label="Directional pad">
-                <span class="dpad-up" data-button="24" digital-trigger="-7" aria-label="Up">&#9650;</span>
-                <span class="dpad-left" data-button="26" digital-trigger="-6" aria-label="Left">&#9664;</span>
-                <span class="dpad-right" data-button="27" digital-trigger="6" aria-label="Right">&#9654;</span>
-                <span class="dpad-down" data-button="25" digital-trigger="7" aria-label="Down">&#9660;</span>
+                <span class="dpad-up" data-button="24" digital-trigger="-7" aria-label="Up"></span>
+                <span class="dpad-left" data-button="26" digital-trigger="-6" aria-label="Left"></span>
+                <span class="dpad-right" data-button="27" digital-trigger="6" aria-label="Right"></span>
+                <span class="dpad-down" data-button="25" digital-trigger="7" aria-label="Down"></span>
               </div>
-              <span class="controller-start" data-button="11">START</span>
+              <span class="controller-start" data-button="11" role="img" aria-label="Start" title="Start">
+                <svg viewBox="0 0 40 36" aria-hidden="true" focusable="false">
+                  <path d="M20 3 Q22 3 24 7 L37 29 Q39 33 35 33 H5 Q1 33 3 29 L16 7 Q18 3 20 3 Z" />
+                </svg>
+              </span>
               <div class="controller-buttons">
                 <span class="face-y" data-button="4">Y</span>
                 <span class="face-x" data-button="3">X</span>
