@@ -86,6 +86,7 @@
     const controllerCards = new Map();
     const android = /Android/i.test(navigator.userAgent);
     const windows = !android && /Windows/i.test(navigator.userAgent);
+    const mac = !android && /Macintosh|Mac OS/i.test(navigator.userAgent);
     const androidButtons = { 3: 2, 4: 3, 11: 9, 24: 12, 25: 13, 26: 14, 27: 15 };
     const dpadBits = { 24: 1, 25: 4, 26: 8, 27: 2 };
     const androidGamepadStates = new Map();
@@ -110,13 +111,13 @@
     }
 
     function updateControllerCard(card, gamepad) {
-      let windowsDpad = 0;
-      if (windows) {
+      let windowsMacDpad = 0;
+      if (windows || mac) {
         const hat = gamepad.axes[9];
         const position = Math.round((hat + 1) * 3.5);
         if (position >= 0 && position < 8 && Math.abs(hat - (position / 3.5 - 1)) < 0.1) {
           // Hat positions run clockwise from up; bits are up, right, down, left.
-          windowsDpad = [1, 3, 2, 6, 4, 12, 8, 9][position];
+          windowsMacDpad = [1, 3, 2, 6, 4, 12, 8, 9][position];
         }
       }
       card.querySelectorAll('[data-button]').forEach(element => {
@@ -126,8 +127,8 @@
         let axisPressed = false;
 
         if (axisAttribute !== null) {
-          if (windows) {
-            axisPressed = Boolean(windowsDpad & dpadBits[buttonIndex]);
+          if (windows || mac) {
+            axisPressed = Boolean(windowsMacDpad & dpadBits[buttonIndex]);
           } else if (!android) {
             const index = Number(axisAttribute);
             const value = gamepad.axes[Math.abs(index)];
