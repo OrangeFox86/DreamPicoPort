@@ -32,6 +32,7 @@
     let player4 = document.querySelector('#player4-select');
     let port;
     let selectedSerial = null;
+    let realSelectedSerial = null; // Serial obtained from the device name (for Brave browser which obfuscates the serial)
     let receiveSm = null; // must define name, start(), and process() in the object; optionally define done()
     let receiveSmTimeout = 150;
     let receiveSmTimeoutId = -1;
@@ -104,16 +105,8 @@
     }
 
     function matchesSelectedSerial(id) {
-      const description = id.toLowerCase();
-      const serialNumber = selectedSerial.toLowerCase();
-      let index = description.indexOf(serialNumber);
-      while (index !== -1) {
-        const before = description[index - 1] || '';
-        const after = description[index + serialNumber.length] || '';
-        if (!/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after)) return true;
-        index = description.indexOf(serialNumber, index + 1);
-      }
-      return false;
+      const deviceSerial = /DreamPicoPort-(\S+)(\s|$)/.exec(id)?.[1]?.toLocaleLowerCase() ?? null;
+      return (deviceSerial && (deviceSerial === selectedSerial.toLowerCase() || deviceSerial === realSelectedSerial.toLowerCase()));
     }
 
     function updateControllerCard(card, gamepad) {
@@ -637,11 +630,13 @@
     // Starts the state machine which loads the settings from the device
     function startLoadSm(selectedPort) {
       selectedSerial = selectedPort.serial;
+      const nameSerial = /DreamPicoPort-(\S+)(\s|$)/.exec(selectedPort.name)?.[1];
+      realSelectedSerial = nameSerial && nameSerial.length >= 10 ? nameSerial : selectedPort.serial;
       // Extract the tens place (high nibble) and ones place (low nibble)
       const majorHigh = (selectedPort.major >> 4) & 0x0F;
       const majorLow = selectedPort.major & 0x0F;
       // Android can misinterpret USB BCD versions; prefer the firmware's product version.
-      const productVersion = /^DreamPicoPort-\S+ v(\d{1,2})\.(\d)\.(\d)$/.exec(selectedPort.name);
+      const productVersion = /DreamPicoPort-\S+ v(\d{1,2})\.(\d)\.(\d)$/.exec(selectedPort.name);
       const majorVer = productVersion ? Number(productVersion[1]) : (majorHigh * 10) + majorLow;
       const minorVer = productVersion ? Number(productVersion[2]) : selectedPort.minor;
       const patchVer = productVersion ? Number(productVersion[3]) : selectedPort.patch;
