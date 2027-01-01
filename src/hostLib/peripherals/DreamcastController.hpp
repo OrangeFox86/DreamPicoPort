@@ -73,7 +73,7 @@ class DreamcastController : public DreamcastPeripheral
 
     private:
         //! Time between each controller state poll (in microseconds)
-        static const uint32_t US_PER_CHECK = 16000;
+        static const uint32_t US_PER_CHECK = 1000;
         //! The gamepad to write button presses to
         DreamcastControllerObserver& mGamepad;
         //! True iff the controller is waiting for data

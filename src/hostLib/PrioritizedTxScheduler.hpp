@@ -42,7 +42,7 @@ public:
         //! Priority for main peripheral
         MAIN_TRANSMISSION_PRIORITY,
         //! Priority for sub peripheral (min)
-        SUB_TRANSMISSION_PRIORITY,
+        SUB_TRANSMISSION_PRIORITY = MAIN_TRANSMISSION_PRIORITY,
         //! Any selected priority must be less than PRIORITY_COUNT
         PRIORITY_COUNT
     };
