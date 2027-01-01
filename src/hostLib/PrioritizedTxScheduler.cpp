@@ -45,6 +45,9 @@ PrioritizedTxScheduler::~PrioritizedTxScheduler() {}
 uint32_t PrioritizedTxScheduler::add(std::shared_ptr<Transmission> tx)
 {
     assert(tx->priority < mSchedule.size());
+    assert(!tx->priorityPromotion
+           || (tx->priorityPromotion->delayUs > 0
+               && tx->priorityPromotion->priority < tx->priority));
 
     LockGuard lock(mScheduleMutex);
 
@@ -92,7 +95,8 @@ uint32_t PrioritizedTxScheduler::add(
             properties.txTime,
             std::make_shared<MaplePacket>(std::move(properties.packet)),
             properties.rxByteOrder,
-            transmitter
+            transmitter,
+            properties.priorityPromotion
         );
 
     return add(tx);
@@ -130,7 +134,8 @@ uint32_t PrioritizedTxScheduler::add(
             properties.txTime,
             std::make_shared<MaplePacket>(std::move(properties.packet)),
             properties.rxByteOrder,
-            transmitter
+            transmitter,
+            properties.priorityPromotion
         );
 
     return add(tx);
@@ -163,6 +168,34 @@ uint64_t PrioritizedTxScheduler::computeNextTimeCadence(uint64_t currentTime, ui
 PrioritizedTxScheduler::ScheduleItem PrioritizedTxScheduler::peekNext(uint64_t time)
 {
     ScheduleItem scheduleItem;
+
+    LockGuard lock(mScheduleMutex);
+    for (auto scheduleIter = mSchedule.begin(); scheduleIter != mSchedule.end(); ++scheduleIter)
+    {
+        auto itemIter = scheduleIter->begin();
+        while (itemIter != scheduleIter->end())
+        {
+            const auto& promotion = (*itemIter)->priorityPromotion;
+            if (promotion && time >= promotion->queuedAtUs
+                && time - promotion->queuedAtUs >= promotion->delayUs
+                && promotion->priority < static_cast<size_t>(scheduleIter - mSchedule.begin()))
+            {
+                auto& target = mSchedule[promotion->priority];
+                auto targetIter = target.begin();
+                while (targetIter != target.end()
+                       && (*targetIter)->nextTxTimeUs <= (*itemIter)->nextTxTimeUs)
+                {
+                    ++targetIter;
+                }
+                auto promotedIter = itemIter++;
+                target.splice(targetIter, *scheduleIter, promotedIter);
+            }
+            else
+            {
+                ++itemIter;
+            }
+        }
+    }
 
     // Find a priority list with item ready to be popped
     std::vector<std::list<std::shared_ptr<Transmission>>>::iterator scheduleIter = mSchedule.begin();
@@ -253,6 +286,10 @@ std::shared_ptr<Transmission> PrioritizedTxScheduler::popItem(ScheduleItem& sche
             item->nextTxTimeUs = computeNextTimeCadence(scheduleItem.mTime,
                                                         item->autoRepeatUs,
                                                         item->nextTxTimeUs);
+            if (item->priorityPromotion)
+            {
+                item->priorityPromotion->queuedAtUs = scheduleItem.mTime;
+            }
             add(item);
         }
     }

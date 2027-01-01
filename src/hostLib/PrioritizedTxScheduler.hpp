@@ -41,8 +41,10 @@ public:
         EXTERNAL_TRANSMISSION_PRIORITY = 0,
         //! Priority for main peripheral
         MAIN_TRANSMISSION_PRIORITY,
-        //! Priority for sub peripheral (min)
-        SUB_TRANSMISSION_PRIORITY = MAIN_TRANSMISSION_PRIORITY,
+        //! Priority for sub peripheral
+        SUB_TRANSMISSION_PRIORITY,
+        //! Initial priority for transmissions that will be promoted
+        INITIAL_PROMOTION_PRIORITY,
         //! Any selected priority must be less than PRIORITY_COUNT
         PRIORITY_COUNT
     };
@@ -90,6 +92,8 @@ public:
         uint64_t autoRepeatEndTimeUs=0;
         //! The desired byte order of the response
         MaplePacket::ByteOrder rxByteOrder=MaplePacket::ByteOrder::HOST;
+        //! Optional promotion, including the time this occurrence was queued
+        std::optional<Transmission::PriorityPromotion> priorityPromotion=std::nullopt;
     };
 
 public:

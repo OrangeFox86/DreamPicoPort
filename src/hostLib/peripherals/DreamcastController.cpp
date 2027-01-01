@@ -98,7 +98,11 @@ void DreamcastController::task(uint64_t currentTimeUs)
                 .payloadLen = 1,
                 .expectResponse = true,
                 .expectedResponseNumPayloadWords = 3,
-                .autoRepeatUs = US_PER_CHECK
+                .autoRepeatUs = US_PER_CHECK,
+                .priorityPromotion = EndpointTxSchedulerInterface::PromotionTiming{
+                    .queuedAtUs = currentTimeUs,
+                    .delayUs = PROMOTION_DELAY_US
+                }
             },
             this
         );
