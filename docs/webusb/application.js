@@ -1599,12 +1599,19 @@
         if (this.allData.size) {
           testsStatusDisplay.innerHTML = "No peripherals detected";
         } else {
-          let innerHTML = "<table style='border: 1px solid var(--diagnostic-border-color); border-collapse: collapse;'>";
+          let innerHTML = '<div class="device-info">';
+          const fieldLabels = {
+            description: 'Description',
+            producer: 'Producer',
+            capabilities: 'Capabilities',
+            minCurrent: 'Min current',
+            maxCurrent: 'Max current',
+            functions: 'Functions'
+          };
           for (const busIdxStr of Object.keys(this.allData)) {
             let busIdx = Number(busIdxStr);
             let busPeripherals = this.allData[busIdx];
-            innerHTML += "<tr><td style='border: 1px solid var(--diagnostic-border-color);text-align: center;'><br><b>Port " + String.fromCharCode("A".charCodeAt(0) + busIdx);
-            innerHTML += "</b></td><td style='border: 1px solid var(--diagnostic-border-color);'><table style='border-collapse: collapse;'>";
+            innerHTML += '<section class="device-info-port"><h3>Port ' + String.fromCharCode("A".charCodeAt(0) + busIdx) + '</h3>';
             for (const peripheralIdx of Object.keys(busPeripherals)) {
               let peripheralData = busPeripherals[peripheralIdx];
               let peripheralDesc = "";
@@ -1613,12 +1620,11 @@
               } else {
                 peripheralDesc = `Slot ${peripheralIdx}`;
               }
-              innerHTML += "<tr><td style='border: 1px dotted var(--diagnostic-border-color);text-align: center;'><b>" + peripheralDesc;
-              innerHTML += "</b></td><td style='border: 1px dotted var(--diagnostic-border-color);padding: 10px;'><table style='border-collapse: collapse;'>";
+              innerHTML += '<section class="device-info-peripheral"><h4>' + peripheralDesc + '</h4><table>';
 
               for (const key of Object.keys(peripheralData)) {
                 let value = peripheralData[key];
-                innerHTML += `<tr><td style="text-align: right;width: 1%;white-space: nowrap;"><b>${key}:&nbsp;</b></td>`;
+                innerHTML += `<tr><th scope="row">${fieldLabels[key] || key}</th>`;
                 if (key == "functions") {
                   let fns = "";
                   for (let i = 0; i < value.length; i++) {
@@ -1639,11 +1645,11 @@
                 innerHTML += "</tr>";
               }
 
-              innerHTML += "</table></td></tr>";
+              innerHTML += "</table></section>";
             }
-            innerHTML += "</table></td></tr>";
+            innerHTML += "</section>";
           }
-          innerHTML += "</table>";
+          innerHTML += "</div>";
           testsStatusDisplay.innerHTML = innerHTML;
         }
         if (this.stopOnComplete) {
@@ -2160,19 +2166,19 @@
             controllers.push(null);
           }
         }
-        let html = '<h3>Controller Diagnostics</h3><div style="overflow-x: auto;"><table border="1"><tr><th>Field</th>';
+        let html = '<section class="device-info-port"><h3>Controller Diagnostics</h3><div class="diagnostics-scroll"><table class="diagnostics-table"><thead><tr><th scope="col">Field</th>';
         for (let idx = 0; idx < 4; ++idx) {
-          html += '<th>Controller ' + String.fromCharCode("A".charCodeAt(0) + idx) + '</th>';
+          html += '<th scope="col">Controller ' + String.fromCharCode("A".charCodeAt(0) + idx) + '</th>';
         }
-        html += '</tr>';
+        html += '</tr></thead><tbody>';
         for (let row = 0; row < fields.length; ++row) {
-          html += '<tr><td>' + fields[row] + '</td>';
+          html += '<tr><th scope="row">' + fields[row] + '</th>';
           for (const controller of controllers) {
             html += '<td>' + (controller ? controller[row] : 'No data available') + '</td>';
           }
           html += '</tr>';
         }
-        html += '</table></div>';
+        html += '</tbody></table></div></section>';
         testsStatusDisplay.innerHTML = html;
       }
     }
