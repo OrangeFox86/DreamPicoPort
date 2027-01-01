@@ -2101,9 +2101,15 @@
       }
 
       complete() {
-        let html = '';
+        const fields = [
+          'Current Timestamp (ms)', 'Synchronized', 'Current Phase', 'Num Reads',
+          'Num Null Reads', 'Num Read Fail CRC', 'Num Read Fail Incomplete',
+          'Num Read Fail Overflow', 'Num Read Fail Timeout', 'Last Read Start Offset (ms)',
+          'Last Read Complete Offset (ms)', 'Num Writes', 'Num Write Fail',
+          'Last Write Start Offset (ms)', 'Last Write Complete Offset (ms)'
+        ];
+        const controllers = [];
         for (let idx = 0; idx < 4; ++idx) {
-          const controllerLetter = String.fromCharCode("A".charCodeAt(0) + idx);
           if (this.data[idx]) {
             let dv = new DataView(this.data[idx].buffer, this.data[idx].byteOffset);
             let offset = 0;
@@ -2127,37 +2133,46 @@
             let numReadFailOverflow = dv.getBigUint64(offset, false); offset += 8;
             let numReadFailTimeout = dv.getBigUint64(offset, false); offset += 8;
             let lastReadStartTime = dv.getBigUint64(offset, false); offset += 8;
-            let lastReadStartDiffMs = Number(lastReadStartTime - now) / 1000.0;
             let lastReadCompleteTime = dv.getBigUint64(offset, false); offset += 8;
-            let lastReadCompleteDiffMs = Number(lastReadCompleteTime - now) / 1000.0;
             let numWrites = dv.getBigUint64(offset, false); offset += 8;
             let numWriteFail = dv.getBigUint64(offset, false); offset += 8;
             let lastWriteStartTime = dv.getBigUint64(offset, false); offset += 8;
-            let lastWriteStartDiffMs = Number(lastWriteStartTime - now) / 1000.0;
             let lastWriteCompleteTime = dv.getBigUint64(offset, false); offset += 8;
-            let lastWriteCompleteDiffMs = Number(lastWriteCompleteTime - now) / 1000.0;
-            html += '<h3>Controller ' + controllerLetter + ' Diagnostics</h3>';
-            html += '<table border="1"><tr><th>Field</th><th>Value</th></tr>';
-            html += '<tr><td>Current Timestamp</td><td>' + now.toString() + ' \u00B5s</td></tr>';
-            html += '<tr><td>Synchronized</td><td>' + ((inSync != 0) ? "YES" : "NO") + '</td></tr>';
-            html += '<tr><td>Current Phase</td><td>' + phase + ' (' + ((phase < phaseLookup.length) ? phaseLookup[phase] : "unknown") + ')</td></tr>';
-            html += '<tr><td>Num Reads</td><td>' + numReads + '</td></tr>';
-            html += '<tr><td>Num Null Reads</td><td>' + numNullReads + '</td></tr>';
-            html += '<tr><td>Num Read Fail CRC</td><td>' + numReadFailCrc + '</td></tr>';
-            html += '<tr><td>Num Read Fail Incomplete</td><td>' + numReadFailIncomplete + '</td></tr>';
-            html += '<tr><td>Num Read Fail Overflow</td><td>' + numReadFailOverflow + '</td></tr>';
-            html += '<tr><td>Num Read Fail Timeout</td><td>' + numReadFailTimeout + '</td></tr>';
-            html += '<tr><td>Last Read Start Time</td><td>' + lastReadStartTime.toString() + ' \u00B5s (' + lastReadStartDiffMs.toString() + ' ms)</td></tr>';
-            html += '<tr><td>Last Read Complete Time</td><td>' + lastReadCompleteTime.toString() + ' \u00B5s (' + lastReadCompleteDiffMs.toString() + ' ms)</td></tr>';
-            html += '<tr><td>Num Writes</td><td>' + numWrites + '</td></tr>';
-            html += '<tr><td>Num Write Fail</td><td>' + numWriteFail + '</td></tr>';
-            html += '<tr><td>Last Write Start Time</td><td>' + lastWriteStartTime.toString() + ' \u00B5s (' + lastWriteStartDiffMs.toString() + ' ms)</td></tr>';
-            html += '<tr><td>Last Write Complete Time</td><td>' + lastWriteCompleteTime.toString() + ' \u00B5s (' + lastWriteCompleteDiffMs.toString() + ' ms)</td></tr>';
-            html += '</table><br>';
+            const milliseconds = time => {
+              const fraction = (time % 1000n).toString().padStart(3, '0').replace(/0+$/, '');
+              return (time / 1000n).toString() + (fraction ? '.' + fraction : '');
+            };
+            const formatTime = time => {
+              if (time === 0n) return 'Never';
+              const diff = (Number(time - now) / 1000.0).toString();
+              return diff;
+            };
+            controllers.push([
+              milliseconds(now),
+              (inSync != 0) ? "YES" : "NO",
+              phase + ' (' + ((phase < phaseLookup.length) ? phaseLookup[phase] : "unknown") + ')',
+              numReads, numNullReads, numReadFailCrc, numReadFailIncomplete,
+              numReadFailOverflow, numReadFailTimeout, formatTime(lastReadStartTime),
+              formatTime(lastReadCompleteTime), numWrites, numWriteFail,
+              formatTime(lastWriteStartTime), formatTime(lastWriteCompleteTime)
+            ]);
           } else {
-            html += '<h3>Controller ' + controllerLetter + ' Diagnostics</h3><p>No data available</p>';
+            controllers.push(null);
           }
         }
+        let html = '<h3>Controller Diagnostics</h3><div style="overflow-x: auto;"><table border="1"><tr><th>Field</th>';
+        for (let idx = 0; idx < 4; ++idx) {
+          html += '<th>Controller ' + String.fromCharCode("A".charCodeAt(0) + idx) + '</th>';
+        }
+        html += '</tr>';
+        for (let row = 0; row < fields.length; ++row) {
+          html += '<tr><td>' + fields[row] + '</td>';
+          for (const controller of controllers) {
+            html += '<td>' + (controller ? controller[row] : 'No data available') + '</td>';
+          }
+          html += '</tr>';
+        }
+        html += '</table></div>';
         testsStatusDisplay.innerHTML = html;
       }
     }
