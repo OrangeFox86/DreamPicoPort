@@ -703,7 +703,7 @@
     // Starts the state machine which saves the general settings
     function startSaveSm() {
       if (!controllerPollInterval.disabled && !controllerPollInterval.reportValidity()) {
-        setStatus('Controller poll interval must be an integer from 800 to 20000 microseconds', 'red', 'bold');
+        setStatus('Controller poll interval must be an integer from 1000 to 20000 microseconds', 'red', 'bold');
         return;
       }
       setStatus("Saving...");
