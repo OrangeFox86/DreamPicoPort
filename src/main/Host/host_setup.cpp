@@ -261,7 +261,7 @@ void maple_detect(const std::map<uint8_t, DreamcastNodeData>& dcNodes, bool rebo
 
     if (autoDetectReactionTimeUs > 0 && (rebootNowOnDetect || time_us_64() >= autoDetectReactionTimeUs))
     {
-        // DO NOT stop USB here as it may cause the USB host to cut power on mobile devices
+        // DO NOT stop USB here as it may cause the USB host to cut power on some mobile devices
         // usb_stop();
 
         watchdog_hw->scratch[0] = WATCHDOG_MAPLE_AUTO_DETECT_MAGIC;
