@@ -25,6 +25,7 @@
 
 #include <stdint.h>
 #include <memory>
+#include <optional>
 #include "hal/MapleBus/MaplePacket.hpp"
 #include "Transmitter.hpp"
 
@@ -32,9 +33,19 @@
 struct Transmission
 {
 public:
+    struct PriorityPromotion
+    {
+        //! Time this occurrence entered the queue
+        uint64_t queuedAtUs;
+        //! Microseconds to wait before promoting
+        uint32_t delayUs;
+        //! Priority after promotion
+        uint8_t priority;
+    };
+
     //! Unique ID of this transmission
     const uint32_t transmissionId;
-    //! Priority where 0 is highest
+    //! Initial priority where 0 is highest
     const uint8_t priority;
     //! Set to true iff a response is expected
     const bool expectResponse;
@@ -46,6 +57,8 @@ public:
     const uint64_t autoRepeatEndTimeUs;
     //! The next time that this packet is to be transmitted
     uint64_t nextTxTimeUs;
+    //! Optional priority promotion measured from insertion into the schedule
+    std::optional<PriorityPromotion> priorityPromotion;
     //! The packet to transmit
     std::shared_ptr<const MaplePacket> packet;
     //! When expectResponse is true, the desired byte order of the received packet
@@ -66,7 +79,8 @@ public:
         uint64_t nextTxTimeUs,
         std::shared_ptr<MaplePacket> packet,
         MaplePacket::ByteOrder rxByteOrder,
-        Transmitter* transmitter
+        Transmitter* transmitter,
+        std::optional<PriorityPromotion> priorityPromotion = std::nullopt
     ):
         transmissionId(transmissionId),
         priority(priority),
@@ -75,6 +89,7 @@ public:
         autoRepeatUs(autoRepeatUs),
         autoRepeatEndTimeUs(autoRepeatEndTimeUs),
         nextTxTimeUs(nextTxTimeUs),
+        priorityPromotion(priorityPromotion),
         packet(packet),
         rxByteOrder(rxByteOrder),
         transmitter(transmitter),
@@ -91,7 +106,8 @@ public:
         uint64_t nextTxTimeUs,
         std::shared_ptr<MaplePacket> packet,
         MaplePacket::ByteOrder rxByteOrder,
-        const std::shared_ptr<Transmitter>& transmitter
+        const std::shared_ptr<Transmitter>& transmitter,
+        std::optional<PriorityPromotion> priorityPromotion = std::nullopt
     ):
         transmissionId(transmissionId),
         priority(priority),
@@ -100,6 +116,7 @@ public:
         autoRepeatUs(autoRepeatUs),
         autoRepeatEndTimeUs(autoRepeatEndTimeUs),
         nextTxTimeUs(nextTxTimeUs),
+        priorityPromotion(priorityPromotion),
         packet(packet),
         rxByteOrder(rxByteOrder),
         transmitter(),

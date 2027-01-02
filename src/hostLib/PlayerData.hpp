@@ -25,6 +25,7 @@
 
 #include "hal/Usb/DreamcastControllerObserver.hpp"
 #include "hal/System/ClockInterface.hpp"
+#include "hal/System/DppSettings.hpp"
 #include "ScreenData.hpp"
 #include "hal/Usb/UsbFileSystem.hpp"
 #include <cstdint>
@@ -38,5 +39,6 @@ struct PlayerData
     std::shared_ptr<ScreenData> screenData;
     ClockInterface& clock;
     UsbFileSystem& fileSystem;
+    const uint32_t controllerPollIntervalUs = DppSettings::kDefaultControllerPollIntervalUs;
 };
 

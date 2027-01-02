@@ -40,7 +40,7 @@ static std::string packSettings(const DppSettings& settings)
 {
     std::string settingsData;
 
-    settingsData.reserve(52);
+    settingsData.reserve(56);
     settingsData.push_back(static_cast<std::uint8_t>(settings.cdcEn ? 1 : 0));
     settingsData.push_back(static_cast<std::uint8_t>(settings.mscEn ? 1 : 0));
     settingsData.push_back(static_cast<std::uint8_t>(settings.webUsbAnnounceEn ? 1 : 0));
@@ -74,6 +74,8 @@ static std::string packSettings(const DppSettings& settings)
     settingsData.append(reinterpret_cast<const char*>(&v), sizeof(v));
 
     settingsData.push_back(static_cast<std::uint8_t>(settings.dpadType));
+    const std::uint32_t pollInterval = flip_word_bytes(settings.controllerPollIntervalUs);
+    settingsData.append(reinterpret_cast<const char*>(&pollInterval), sizeof(pollInterval));
 
     return settingsData;
 }
@@ -309,6 +311,31 @@ void SettingsWebUsbCommandHandler::process(
             }
 
             mSettings.dpadType = static_cast<DppSettings::DpadType>(*iter);
+            responseFn(kResponseSuccess, {});
+        }
+        return;
+
+        // Set controller poll interval: t[interval in microseconds (4 bytes)]
+        case 't':
+        {
+            if (numPayload < 4)
+            {
+                std::uint8_t error = 0;
+                responseFn(kResponseFailure, {{&error, 1}});
+                return;
+            }
+            const uint32_t intervalUs = (static_cast<uint32_t>(iter[0]) << 24)
+                | (static_cast<uint32_t>(iter[1]) << 16)
+                | (static_cast<uint32_t>(iter[2]) << 8)
+                | static_cast<uint32_t>(iter[3]);
+            if (intervalUs < DppSettings::kMinControllerPollIntervalUs
+                || intervalUs > DppSettings::kMaxControllerPollIntervalUs)
+            {
+                std::uint8_t error = 1;
+                responseFn(kResponseFailure, {{&error, 1}});
+                return;
+            }
+            mSettings.controllerPollIntervalUs = intervalUs;
             responseFn(kResponseSuccess, {});
         }
         return;

@@ -33,6 +33,7 @@ DreamcastController::DreamcastController(
     const std::shared_ptr<PlayerData>& playerData
 ) :
     DreamcastPeripheral("controller", addr, fd, scheduler, playerData->playerIndex),
+    mUsPerCheck(playerData->controllerPollIntervalUs),
     mGamepad(playerData->gamepad),
     mWaitingForData(false),
     mFirstTask(true),
@@ -89,7 +90,7 @@ void DreamcastController::task(uint64_t currentTimeUs)
     {
         mFirstTask = false;
         uint32_t payload[] = {DEVICE_FN_CONTROLLER};
-        uint64_t txTime = PrioritizedTxScheduler::computeNextTimeCadence(currentTimeUs, US_PER_CHECK);
+        uint64_t txTime = PrioritizedTxScheduler::computeNextTimeCadence(currentTimeUs, mUsPerCheck);
         mConditionTxId = mEndpointTxScheduler->add(
             EndpointTxSchedulerInterface::TransmissionProperties{
                 .txTime = txTime,
@@ -98,7 +99,14 @@ void DreamcastController::task(uint64_t currentTimeUs)
                 .payloadLen = 1,
                 .expectResponse = true,
                 .expectedResponseNumPayloadWords = 3,
-                .autoRepeatUs = US_PER_CHECK
+                .autoRepeatUs = mUsPerCheck,
+                .priorityPromotion = mUsPerCheck <= PROMOTION_DELAY_US
+                    ? std::optional<EndpointTxSchedulerInterface::PromotionTiming>(
+                        EndpointTxSchedulerInterface::PromotionTiming{
+                            .queuedAtUs = currentTimeUs,
+                            .delayUs = PROMOTION_DELAY_US
+                        })
+                    : std::nullopt
             },
             this
         );

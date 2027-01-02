@@ -51,7 +51,7 @@ DreamcastMainNode::DreamcastMainNode(
     mSubNodes(),
     mTransmissionTimeliner(bus, prioritizedTxScheduler),
     mScheduleId(-1),
-    mCommFailCount(0),
+    mLastResponseTimeUs(0),
     mPrintSummary(false),
     mLastPhase(MapleBusInterface::Phase::IDLE),
     mSendConnectedSignal(false),
@@ -103,9 +103,6 @@ void DreamcastMainNode::txComplete(
                 DEBUG_PRINT(")\n");
 
                 mSendConnectedSignal = true;
-
-                // Reset failure count
-                mCommFailCount = 0;
             }
 
             if (mask > 0)
@@ -179,8 +176,7 @@ void DreamcastMainNode::readTask(uint64_t currentTimeUs)
     // See if there is anything to receive
     if (readStatus.busPhase == MapleBusInterface::Phase::READ_COMPLETE)
     {
-        // Reset failure count
-        mCommFailCount = 0;
+        mLastResponseTimeUs = currentTimeUs;
 
         // Check addresses to determine what sub nodes are attached
         uint8_t sendAddr = readStatus.received->frame.senderAddr;
@@ -265,14 +261,15 @@ void DreamcastMainNode::readTask(uint64_t currentTimeUs)
         }
 
         uint8_t recipientAddr = readStatus.transmission->packet->frame.recipientAddr;
-        if ((recipientAddr & mAddr) && ++mCommFailCount >= MAX_FAILURE_DISCONNECT_COUNT)
+        if ((recipientAddr & mAddr)
+            && currentTimeUs >= mLastResponseTimeUs
+            && currentTimeUs - mLastResponseTimeUs >= COMMUNICATION_TIMEOUT_US)
         {
             // A transmission failure on a main node must cause peripheral disconnect
             if (mPeripherals.size() > 0)
             {
                 disconnectMainPeripheral(currentTimeUs);
             }
-            mCommFailCount = 0;
         }
     }
 
@@ -305,7 +302,7 @@ void DreamcastMainNode::runDependentTasks(uint64_t currentTimeUs)
         // The main node peripheral MUST have a recurring transmission in order to test for heartbeat
         if (mEndpointTxScheduler->countRecipients(getRecipientAddress()) == 0)
         {
-            uint64_t txTime = PrioritizedTxScheduler::computeNextTimeCadence(currentTimeUs, US_PER_CHECK);
+            uint64_t txTime = PrioritizedTxScheduler::computeNextTimeCadence(currentTimeUs, CONNECT_POLL_US_PER_CHECK);
             mEndpointTxScheduler->add(
                 EndpointTxSchedulerInterface::TransmissionProperties{
                     .txTime = txTime,
@@ -374,7 +371,7 @@ void DreamcastMainNode::addInfoRequestToSchedule(uint64_t currentTimeUs)
     uint64_t txTime = PrioritizedTxScheduler::TX_TIME_ASAP;
     if (currentTimeUs > 0)
     {
-        txTime = PrioritizedTxScheduler::computeNextTimeCadence(currentTimeUs, US_PER_CHECK);
+        txTime = PrioritizedTxScheduler::computeNextTimeCadence(currentTimeUs, CONNECT_POLL_US_PER_CHECK);
     }
 
     mScheduleId = mEndpointTxScheduler->add(
@@ -385,7 +382,7 @@ void DreamcastMainNode::addInfoRequestToSchedule(uint64_t currentTimeUs)
             .payloadLen = 0,
             .expectResponse = true,
             .expectedResponseNumPayloadWords = EXPECTED_DEVICE_INFO_PAYLOAD_WORDS,
-            .autoRepeatUs = (mDetectionOnly ? DETECTION_ONLY_US_PER_CHECK : US_PER_CHECK)
+            .autoRepeatUs = (mDetectionOnly ? DETECTION_ONLY_US_PER_CHECK : CONNECT_POLL_US_PER_CHECK)
         },
         this
     );

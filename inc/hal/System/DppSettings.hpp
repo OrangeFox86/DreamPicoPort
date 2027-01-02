@@ -33,6 +33,16 @@ struct DppSettings
 {
     //! Number of players supported
     static const uint8_t kNumPlayers = 4;
+    static constexpr uint32_t kMinControllerPollIntervalUs = 1000;
+    static constexpr uint32_t kMaxControllerPollIntervalUs = 20000;
+    static constexpr uint32_t kDefaultControllerPollIntervalUs = 16000;
+
+    static constexpr uint32_t limitControllerPollIntervalUs(uint32_t intervalUs)
+    {
+        return intervalUs < kMinControllerPollIntervalUs ? kMinControllerPollIntervalUs
+            : intervalUs > kMaxControllerPollIntervalUs ? kMaxControllerPollIntervalUs
+            : intervalUs;
+    }
 
     //! Enumerates the different player detection modes
     enum class PlayerDetectionMode : std::uint8_t
@@ -112,6 +122,8 @@ struct DppSettings
     int32_t simpleUsbLedGpio = SIMPLE_USB_LED_PIN;
     //! The D-Pad output type
     DpadType dpadType = DpadType::kHat;
+    //! Time between controller state polls in microseconds
+    uint32_t controllerPollIntervalUs = kDefaultControllerPollIntervalUs;
 
     //! Initializes and loads settings
     //! @pre must be called before interrupts or core 1 is started

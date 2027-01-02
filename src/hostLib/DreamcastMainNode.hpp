@@ -129,11 +129,11 @@ class DreamcastMainNode : public DreamcastNode
 
     public:
         //! Number of microseconds in between each info request when no peripheral is detected
-        static const uint32_t US_PER_CHECK = 16000;
+        static const uint32_t CONNECT_POLL_US_PER_CHECK = 16000;
         //! Overrides the above when this node is used for detection only
         static const uint32_t DETECTION_ONLY_US_PER_CHECK = 250000;
-        //! Number of communication failures before main peripheral is disconnected
-        static const uint32_t MAX_FAILURE_DISCONNECT_COUNT = 10;
+        //! Time without a successful response before a main communication failure disconnects it
+        static const uint32_t COMMUNICATION_TIMEOUT_US = 150000;
         //! Number of milliseconds that a connect signal is asserted
         static const uint32_t CONNECT_EVENT_SIGNAL_TIME_MS = 100;
 
@@ -150,8 +150,8 @@ class DreamcastMainNode : public DreamcastNode
         TransmissionTimeliner mTransmissionTimeliner;
         //! ID of the device info request auto reload transmission this object added to the schedule
         int64_t mScheduleId;
-        //! Current count of number of communication failures
-        uint32_t mCommFailCount;
+        //! Time of the last successful response from the main or a sub peripheral
+        uint64_t mLastResponseTimeUs;
         //! Print summary on next cycle when true
         bool mPrintSummary;
         //! The last recorded phase of the MapleBusInterface

@@ -63,6 +63,7 @@ struct SettingsMemory
     int32_t simpleUsbLedGpio;
     uint8_t dpadType;
     uint8_t unusedPad[3]; // unused for now, but can be used in the future
+    uint32_t controllerPollIntervalUs;
 };
 
 static const uint16_t kSettingsMemorySizeBytes = (sizeof(SettingsMemory) - offsetof(SettingsMemory, crc));
@@ -130,6 +131,11 @@ std::optional<DppSettings> DppSettings::readSettingsAtAddr(uint32_t flashAddrOff
     {
         // Added in version 1.2.2
         settings.dpadType = static_cast<DppSettings::DpadType>(settingsMemory->dpadType);
+    }
+
+    if (settingsMemory->size >= 16)
+    {
+        settings.controllerPollIntervalUs = limitControllerPollIntervalUs(settingsMemory->controllerPollIntervalUs);
     }
 
     return settings;
@@ -292,6 +298,7 @@ void DppSettings::save(uint32_t delayMs) const
         mem.gpioDirOutputHigh[i] = gpioDirOutputHigh[i];
     }
     mem.dpadType = static_cast<uint8_t>(dpadType);
+    mem.controllerPollIntervalUs = controllerPollIntervalUs;
     mem.crc = calc_crc32(&mem.crc + 1, mem.size - 1);
     save_settings_memory(sSettingsOffsetAddr, mem, delayMs);
 }
@@ -328,6 +335,13 @@ bool DppSettings::makeValid(bool disablePlayerOnBadGpio)
 {
     bool alreadyValid = true;
     std::unordered_set<std::uint32_t> usedIo;
+
+    const uint32_t limitedInterval = limitControllerPollIntervalUs(controllerPollIntervalUs);
+    if (limitedInterval != controllerPollIntervalUs)
+    {
+        controllerPollIntervalUs = limitedInterval;
+        alreadyValid = false;
+    }
 
     if (!validate_gpio(usedIo, usbLedGpio))
     {

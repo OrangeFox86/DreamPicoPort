@@ -295,19 +295,79 @@ TEST_F(MainNodeTest, peripheralConnect)
     // --- EXPECTATIONS ---
 }
 
+TEST_F(MainNodeTest, controllerPollsAtOneMillisecond)
+{
+    mPrioritizedTxScheduler->cancelAll();
+    auto playerData = std::make_shared<PlayerData>(PlayerData{
+        0, mDreamcastControllerObserver, mScreenData, mClock, mUsbFileSystem, 1000
+    });
+    DreamcastController controller(
+        0x20, 0, mDreamcastMainNode.getEndpointTxScheduler(), playerData);
+    controller.task(100000);
+
+    EXPECT_EQ(mPrioritizedTxScheduler->peekNext(100999).getTx(), nullptr);
+    auto item = mPrioritizedTxScheduler->peekNext(101000);
+    ASSERT_NE(item.getTx(), nullptr);
+    EXPECT_EQ(item.getTx()->packet->frame.command, COMMAND_GET_CONDITION);
+    mPrioritizedTxScheduler->popItem(item);
+
+    EXPECT_EQ(mPrioritizedTxScheduler->peekNext(101999).getTx(), nullptr);
+    EXPECT_NE(mPrioritizedTxScheduler->peekNext(102000).getTx(), nullptr);
+    mPrioritizedTxScheduler->cancelAll();
+}
+
+TEST_F(MainNodeTest, controllerPollIntervalControlsPromotion)
+{
+    struct TestCase
+    {
+        uint32_t intervalUs;
+        bool promoted;
+    };
+    for (const TestCase test : {TestCase{800, true}, TestCase{16667, true},
+                                TestCase{16668, false}, TestCase{20000, false}})
+    {
+        SCOPED_TRACE(test.intervalUs);
+        mPrioritizedTxScheduler->cancelAll();
+        auto playerData = std::make_shared<PlayerData>(PlayerData{
+            0, mDreamcastControllerObserver, mScreenData, mClock, mUsbFileSystem, test.intervalUs
+        });
+        DreamcastController controller(
+            0x20, 0, mDreamcastMainNode.getEndpointTxScheduler(), playerData);
+        controller.task(100000);
+        EXPECT_EQ(mPrioritizedTxScheduler->peekNext(100000 + test.intervalUs - 1).getTx(), nullptr);
+        auto item = mPrioritizedTxScheduler->peekNext(100000 + test.intervalUs);
+        ASSERT_NE(item.getTx(), nullptr);
+        EXPECT_EQ(item.getTx()->packet->frame.command, COMMAND_GET_CONDITION);
+        EXPECT_EQ(item.getTx()->autoRepeatUs, test.intervalUs);
+        EXPECT_EQ(item.getTx()->priorityPromotion.has_value(), test.promoted);
+        EXPECT_EQ(item.getTx()->priority, test.promoted
+            ? PrioritizedTxScheduler::INITIAL_PROMOTION_PRIORITY
+            : PrioritizedTxScheduler::MAIN_TRANSMISSION_PRIORITY);
+        mPrioritizedTxScheduler->cancelAll();
+    }
+}
+
+TEST_F(MainNodeTest, controllerDefaultsToSixteenMillisecondPolls)
+{
+    mPrioritizedTxScheduler->cancelAll();
+    DreamcastController controller(
+        0x20, 0, mDreamcastMainNode.getEndpointTxScheduler(), mPlayerData);
+    controller.task(100000);
+    EXPECT_EQ(mPrioritizedTxScheduler->peekNext(115999).getTx(), nullptr);
+    ASSERT_NE(mPrioritizedTxScheduler->peekNext(116000).getTx(), nullptr);
+    mPrioritizedTxScheduler->cancelAll();
+}
+
 TEST_F(MainNodeTest, peripheralDisconnect)
 {
-    // --- SETUP ---
     EXPECT_CALL(*mMapleBus, isBusy).Times(AnyNumber()).WillRepeatedly(Return(false));
-    // A main peripheral is currently connected
     std::shared_ptr<MockDreamcastPeripheral> mockedDreamcastPeripheral =
         std::make_shared<MockDreamcastPeripheral>(0x20, 0, mDreamcastMainNode.getEndpointTxScheduler(), mPlayerData->playerIndex);
     mDreamcastMainNode.getPeripherals().push_back(mockedDreamcastPeripheral);
-    // Update write queue
     EXPECT_CALL(*mMapleBus, write).Times(AnyNumber()).WillRepeatedly(Return(true));
-    for (uint32_t i = 0; i < DreamcastMainNode::MAX_FAILURE_DISCONNECT_COUNT; ++i)
-    {
-        mDreamcastMainNode.getEndpointTxScheduler()->add(
+    mPrioritizedTxScheduler->cancelAll();
+    auto addMain = [&]() {
+        return mDreamcastMainNode.getEndpointTxScheduler()->add(
             EndpointTxSchedulerInterface::TransmissionProperties{
                 .txTime = 0,
                 .command = 123,
@@ -317,42 +377,47 @@ TEST_F(MainNodeTest, peripheralDisconnect)
             },
             &mDreamcastMainNode
         );
-    }
-    // Begins the first write
-    mDreamcastMainNode.task(0);
+    };
+    addMain();
+    mPrioritizedTxScheduler->add(
+        PrioritizedTxScheduler::TransmissionProperties{
+            .priority = PrioritizedTxScheduler::MAIN_TRANSMISSION_PRIORITY,
+            .txTime = 0,
+            .packet = MaplePacket({.command=123, .recipientAddr=1}),
+            .expectResponse = true
+        },
+        nullptr
+    );
+    addMain();
+    addMain();
 
-    // --- MOCKING ---
-    // The task will process events, and it will return read failure
-    MapleBusInterface::Status status;
-    status.phase = MapleBusInterface::Phase::READ_FAILED;
+    MapleBusInterface::Status idle;
+    MapleBusInterface::Status failed;
+    failed.phase = MapleBusInterface::Phase::READ_FAILED;
+    uint32_t data[] = {0x05000108};
+    MapleBusInterface::Status response;
+    response.phase = MapleBusInterface::Phase::READ_COMPLETE;
+    response.readBuffer = data;
+    response.readBufferLen = 1;
     EXPECT_CALL(*mMapleBus, processEvents(_))
-        .Times(10)
-        .WillRepeatedly(Return(status));
-    // All sub node's task functions will be called with the current time
-    EXPECT_CALL(*mDreamcastMainNode.mMockedSubNodes[0], mainPeripheralDisconnected()).Times(1);
-    EXPECT_CALL(*mDreamcastMainNode.mMockedSubNodes[1], mainPeripheralDisconnected()).Times(1);
-    EXPECT_CALL(*mDreamcastMainNode.mMockedSubNodes[2], mainPeripheralDisconnected()).Times(1);
-    EXPECT_CALL(*mDreamcastMainNode.mMockedSubNodes[3], mainPeripheralDisconnected()).Times(1);
-    EXPECT_CALL(*mDreamcastMainNode.mMockedSubNodes[4], mainPeripheralDisconnected()).Times(1);
-    // All sub node's task functions will be called with the current time
-    EXPECT_CALL(*mDreamcastMainNode.mMockedSubNodes[0], task).Times(DreamcastMainNode::MAX_FAILURE_DISCONNECT_COUNT);
-    EXPECT_CALL(*mDreamcastMainNode.mMockedSubNodes[1], task).Times(DreamcastMainNode::MAX_FAILURE_DISCONNECT_COUNT);
-    EXPECT_CALL(*mDreamcastMainNode.mMockedSubNodes[2], task).Times(DreamcastMainNode::MAX_FAILURE_DISCONNECT_COUNT);
-    EXPECT_CALL(*mDreamcastMainNode.mMockedSubNodes[3], task).Times(DreamcastMainNode::MAX_FAILURE_DISCONNECT_COUNT);
-    EXPECT_CALL(*mDreamcastMainNode.mMockedSubNodes[4], task).Times(DreamcastMainNode::MAX_FAILURE_DISCONNECT_COUNT);
-    // The peripheral will get to run task 10 times before it disconnects on the 11th failure
-    EXPECT_CALL(*mockedDreamcastPeripheral, task).Times(DreamcastMainNode::MAX_FAILURE_DISCONNECT_COUNT - 1);
-    EXPECT_CALL(*mockedDreamcastPeripheral, task(9999999)).Times(0);
-
-    // --- TEST EXECUTION ---
-    for (uint32_t i = 0; i < DreamcastMainNode::MAX_FAILURE_DISCONNECT_COUNT - 1; ++i)
+        .WillOnce(Return(idle))
+        .WillOnce(Return(failed))
+        .WillOnce(Return(response))
+        .WillOnce(Return(failed))
+        .WillOnce(Return(failed));
+    for (const auto& subNode : mDreamcastMainNode.mMockedSubNodes)
     {
-        mDreamcastMainNode.task(1000000 + i);
+        EXPECT_CALL(*subNode, task(_)).Times(5);
+        EXPECT_CALL(*subNode, mainPeripheralDisconnected()).Times(1);
     }
-    // Disconnection happens on 10th failure
-    mDreamcastMainNode.task(9999999);
+    EXPECT_CALL(*mockedDreamcastPeripheral, task(_)).Times(4);
 
-    // --- EXPECTATIONS ---
-    // All peripherals removed
-    EXPECT_EQ(mDreamcastMainNode.getPeripherals().size(), 0);
+    mDreamcastMainNode.task(0);
+    mDreamcastMainNode.task(149999);
+    ASSERT_EQ(mDreamcastMainNode.getPeripherals().size(), 1);
+    mDreamcastMainNode.task(150000);
+    mDreamcastMainNode.task(299999);
+    ASSERT_EQ(mDreamcastMainNode.getPeripherals().size(), 1);
+    mDreamcastMainNode.task(300000);
+    EXPECT_TRUE(mDreamcastMainNode.getPeripherals().empty());
 }

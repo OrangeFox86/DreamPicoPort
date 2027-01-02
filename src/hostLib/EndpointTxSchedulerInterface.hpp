@@ -31,6 +31,14 @@
 class EndpointTxSchedulerInterface
 {
 public:
+    struct PromotionTiming
+    {
+        //! Current time when adding the transmission
+        uint64_t queuedAtUs;
+        //! Microseconds to wait before promotion to the endpoint's priority
+        uint32_t delayUs;
+    };
+
     //! Contains properties for a transmission
     struct TransmissionProperties
     {
@@ -52,6 +60,9 @@ public:
         uint64_t autoRepeatEndTimeUs=0;
         //! The desired byte order of the response
         MaplePacket::ByteOrder rxByteOrder=MaplePacket::ByteOrder::HOST;
+        //! Optional promotion timing measured from when the transmission is queued
+        //! When this is set, priority will be set to lowest initially and promoted after the specified delay
+        std::optional<PromotionTiming> priorityPromotion=std::nullopt;
 
         //! Converts this object into PrioritizedTxScheduler::TransmissionProperties
         inline PrioritizedTxScheduler::TransmissionProperties toSchedulerProperties(
@@ -60,7 +71,9 @@ public:
         )
         {
             return PrioritizedTxScheduler::TransmissionProperties{
-                .priority = priority,
+                .priority = priorityPromotion
+                    ? static_cast<uint8_t>(PrioritizedTxScheduler::INITIAL_PROMOTION_PRIORITY)
+                    : priority,
                 .txTime = txTime,
                 .packet = MaplePacket(
                     MaplePacket::Frame{.command=command, .recipientAddr=recipientAddr},
@@ -71,7 +84,14 @@ public:
                 .expectedResponseNumPayloadWords = expectedResponseNumPayloadWords,
                 .autoRepeatUs = autoRepeatUs,
                 .autoRepeatEndTimeUs = autoRepeatEndTimeUs,
-                .rxByteOrder = rxByteOrder
+                .rxByteOrder = rxByteOrder,
+                .priorityPromotion = priorityPromotion
+                    ? std::optional<Transmission::PriorityPromotion>(Transmission::PriorityPromotion{
+                        .queuedAtUs = priorityPromotion->queuedAtUs,
+                        .delayUs = priorityPromotion->delayUs,
+                        .priority = priority
+                    })
+                    : std::nullopt
             };
         }
     };

@@ -24,6 +24,7 @@
 #include "MockMutex.hpp"
 
 #include "hal/Usb/WebUsbProcessorBase.hpp"
+#include "SettingsWebUsbCommandHandler.hpp"
 
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
@@ -36,6 +37,70 @@ using ::testing::_;
 using ::testing::Return;
 using ::testing::SetArgReferee;
 using ::testing::DoAll;
+
+// The Pico flash settings implementation is not linked into host tests.
+const DppSettings& DppSettings::getInitialSettings()
+{
+    static const DppSettings settings;
+    return settings;
+}
+
+bool DppSettings::makeValid(bool) { ADD_FAILURE() << "Unexpected settings validation"; return false; }
+bool DppSettings::isGpioValid(int32_t) { ADD_FAILURE() << "Unexpected GPIO validation"; return false; }
+void DppSettings::requestSave(uint32_t) { ADD_FAILURE() << "Unexpected settings save"; }
+void DppSettings::requestClear(uint32_t) { ADD_FAILURE() << "Unexpected settings clear"; }
+
+TEST(SettingsWebUsbTest, pollIntervalCommandsValidateAndAppendSetting)
+{
+    SettingsWebUsbCommandHandler handler;
+    uint8_t response = 0;
+    std::vector<uint8_t> data;
+    auto process = [&](std::vector<uint8_t> request) {
+        data.clear();
+        handler.process(request.data(), request.size(),
+            [&](uint8_t command, const std::list<std::pair<const void*, uint16_t>>& parts) {
+                response = command;
+                for (const auto& [buffer, size] : parts)
+                {
+                    const auto* bytes = static_cast<const uint8_t*>(buffer);
+                    data.insert(data.end(), bytes, bytes + size);
+                }
+            });
+        return response;
+    };
+    auto setInterval = [&](uint32_t interval) {
+        return process({'t', static_cast<uint8_t>(interval >> 24),
+                        static_cast<uint8_t>(interval >> 16),
+                        static_cast<uint8_t>(interval >> 8),
+                        static_cast<uint8_t>(interval)});
+    };
+
+    ASSERT_EQ(process({'g'}), WebUsbCommandHandler::kResponseSuccess);
+    ASSERT_EQ(data.size(), 56);
+    EXPECT_EQ(std::vector<uint8_t>(data.end() - 4, data.end()),
+              (std::vector<uint8_t>{0, 0, 0x3e, 0x80}));
+
+    EXPECT_EQ(process({'t', 0, 0, 3}), WebUsbCommandHandler::kResponseFailure);
+    EXPECT_EQ(setInterval(999), WebUsbCommandHandler::kResponseFailure);
+    EXPECT_EQ(setInterval(1000), WebUsbCommandHandler::kResponseSuccess);
+    EXPECT_EQ(setInterval(20000), WebUsbCommandHandler::kResponseSuccess);
+    EXPECT_EQ(setInterval(20001), WebUsbCommandHandler::kResponseFailure);
+    EXPECT_EQ(setInterval(UINT32_MAX), WebUsbCommandHandler::kResponseFailure);
+
+    ASSERT_EQ(process({'g'}), WebUsbCommandHandler::kResponseSuccess);
+    ASSERT_EQ(data.size(), 56);
+    EXPECT_EQ(std::vector<uint8_t>(data.end() - 4, data.end()),
+              (std::vector<uint8_t>{0, 0, 0x4e, 0x20}));
+}
+
+TEST(SettingsWebUsbTest, loadedPollIntervalIsLimited)
+{
+    EXPECT_EQ(DppSettings::limitControllerPollIntervalUs(0), 1000);
+    EXPECT_EQ(DppSettings::limitControllerPollIntervalUs(1000), 1000);
+    EXPECT_EQ(DppSettings::limitControllerPollIntervalUs(16000), 16000);
+    EXPECT_EQ(DppSettings::limitControllerPollIntervalUs(20000), 20000);
+    EXPECT_EQ(DppSettings::limitControllerPollIntervalUs(UINT32_MAX), 20000);
+}
 
 class TestWebUsbProcessor : public WebUsbProcessorBase
 {

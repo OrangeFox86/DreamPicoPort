@@ -26,6 +26,7 @@
     let mscCheckbox = document.querySelector('#enable-msc-check');
     let enableWebusbAnnounceCheck = document.querySelector('#enable-webusb-announce-check');
     let dpadOutputTypeDropdown = document.querySelector('#dpad-output');
+    let controllerPollInterval = document.querySelector('#controller-poll-interval');
     let player1 = document.querySelector('#player1-select');
     let player2 = document.querySelector('#player2-select');
     let player3 = document.querySelector('#player3-select');
@@ -610,6 +611,16 @@
         ++numMissing;
       }
 
+      if (payload.length >= 56) {
+        const intervalUs = (payload[52] << 24 | payload[53] << 16 | payload[54] << 8 | payload[55]) >>> 0;
+        controllerPollInterval.value = intervalUs / 1000;
+        controllerPollInterval.disabled = false;
+      } else {
+        controllerPollInterval.value = 16;
+        controllerPollInterval.disabled = true;
+        ++numMissing;
+      }
+
       return numMissing;
     }
 
@@ -691,6 +702,10 @@
 
     // Starts the state machine which saves the general settings
     function startSaveSm() {
+      if (!controllerPollInterval.disabled && !controllerPollInterval.reportValidity()) {
+        setStatus('Controller poll interval must be from 1 to 20 milliseconds', 'red', 'bold');
+        return;
+      }
       setStatus("Saving...");
       startSm(new SaveStateMachine());
     }
@@ -1189,6 +1204,7 @@
       static SEND_DPAD_TYPE_ADDR = 16;
       static SEND_VALIDATE_ADDR = 17;
       static SEND_SAVE_AND_RESTART_ADDR = 18;
+      static SEND_POLL_INTERVAL_ADDR = 19;
 
       constructor() {
         super("Save");
@@ -1207,6 +1223,20 @@
       start() {
         const mscValue = mscCheckbox.checked ? 1 : 0;
         send(SaveStateMachine.SEND_MSC_ADDR, 'S'.charCodeAt(0), [77, mscValue]);
+      }
+
+      sendPollInterval() {
+        if (controllerPollInterval.disabled) {
+          send(SaveStateMachine.SEND_VALIDATE_ADDR, 'S'.charCodeAt(0), [115]);
+        } else {
+          // Shift the decimal before conversion to avoid rounding errors at half-microsecond values.
+          const [mantissa, exponent = '0'] = controllerPollInterval.value.toLowerCase().split('e');
+          const intervalUs = Math.round(Number(`${mantissa}e${Number(exponent) + 3}`));
+          send(SaveStateMachine.SEND_POLL_INTERVAL_ADDR, 'S'.charCodeAt(0), [
+            116, (intervalUs >>> 24) & 0xFF, (intervalUs >>> 16) & 0xFF,
+            (intervalUs >>> 8) & 0xFF, intervalUs & 0xFF
+          ]);
+        }
       }
 
       process(addr, cmd, payload) {
@@ -1246,17 +1276,22 @@
             if (!dpadOutputTypeDropdown.disabled) {
               send(SaveStateMachine.SEND_DPAD_TYPE_ADDR, 'S'.charCodeAt(0), [100, dpadOutputTypeDropdown.value]);
             } else {
-              // D-PAD cannot be set, skip to validation
-              send(SaveStateMachine.SEND_VALIDATE_ADDR, 'S'.charCodeAt(0), [115]);
+              this.sendPollInterval();
             }
           } else {
             this.stop('Failed to set controller D setting', 'red', 'bold');
           }
         } else if (addr == SaveStateMachine.SEND_DPAD_TYPE_ADDR) {
           if (cmd == CMD_OK) {
+            this.sendPollInterval();
+          } else {
+            this.stop('Failed to set D-PAD output', 'red', 'bold');
+          }
+        } else if (addr == SaveStateMachine.SEND_POLL_INTERVAL_ADDR) {
+          if (cmd == CMD_OK) {
             send(SaveStateMachine.SEND_VALIDATE_ADDR, 'S'.charCodeAt(0), [115]);
           } else {
-            this.stop('Failed to set controller D setting', 'red', 'bold');
+            this.stop('Failed to set controller poll interval', 'red', 'bold');
           }
         } else if (addr == SaveStateMachine.SEND_VALIDATE_ADDR) {
           if (cmd == CMD_OK || cmd == CMD_ATTENTION) {
@@ -2166,15 +2201,23 @@
             controllers.push(null);
           }
         }
+        if (controllers.every(controller => !controller)) {
+          testsStatusDisplay.innerHTML = '<section class="device-info-port"><h3>Controller Diagnostics</h3><p>No controller diagnostics available</p></section>';
+          return;
+        }
         let html = '<section class="device-info-port"><h3>Controller Diagnostics</h3><div class="diagnostics-scroll"><table class="diagnostics-table"><thead><tr><th scope="col">Field</th>';
         for (let idx = 0; idx < 4; ++idx) {
-          html += '<th scope="col">Controller ' + String.fromCharCode("A".charCodeAt(0) + idx) + '</th>';
+          if (controllers[idx]) {
+            html += '<th scope="col">Controller ' + String.fromCharCode("A".charCodeAt(0) + idx) + '</th>';
+          }
         }
         html += '</tr></thead><tbody>';
         for (let row = 0; row < fields.length; ++row) {
           html += '<tr><th scope="row">' + fields[row] + '</th>';
           for (const controller of controllers) {
-            html += '<td>' + (controller ? controller[row] : 'No data available') + '</td>';
+            if (controller) {
+              html += '<td>' + controller[row] + '</td>';
+            }
           }
           html += '</tr>';
         }
