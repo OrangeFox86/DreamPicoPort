@@ -111,10 +111,10 @@
                   <span class="help"><button type="button" class="help-button" aria-label="About Mass Storage Class" aria-describedby="help-msc" aria-expanded="false">i</button><span class="help-tooltip" id="help-msc" role="tooltip" hidden>When checked, a simulated FAT drive will show up on connection. This is a problematic feature that is no longer supported. Controls under the VMU Memory tab replace this feature.</span></span>
                 </div>
                 <div>
-                  <label for="controller-poll-interval">Controller poll interval (&micro;s):</label>
-                  <span class="help"><button type="button" class="help-button" aria-label="About controller poll interval" aria-describedby="help-poll-interval" aria-expanded="false">i</button><span class="help-tooltip" id="help-poll-interval" role="tooltip" hidden>Time between controller state polls, from 1000 to 20,000 microseconds. The default is 16,000. This setting is available in firmware version 1.2.6 or later.</span></span>
+                  <label for="controller-poll-interval">Controller poll interval (ms):</label>
+                  <span class="help"><button type="button" class="help-button" aria-label="About controller poll interval" aria-describedby="help-poll-interval" aria-expanded="false">i</button><span class="help-tooltip" id="help-poll-interval" role="tooltip" hidden>Time between controller state polls, from 1 to 20 milliseconds. The default is 16. Values are rounded to the nearest microsecond. This setting is available in firmware version 1.2.6 or later.</span></span>
                   <br>
-                  <input type="number" id="controller-poll-interval" name="controllerPollInterval" min="1000" max="20000" step="100" value="16000" required disabled>
+                  <input type="number" id="controller-poll-interval" name="controllerPollInterval" minlength="0" maxlength="6" min="1" max="20" step="any" value="16" required disabled>
                 </div>
               </td>
             </tr>

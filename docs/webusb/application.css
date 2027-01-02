@@ -208,6 +208,9 @@ select, input[type="text"], input[type="number"] {
   background: #fff;
   color: #273047;
 }
+#controller-poll-interval { appearance: textfield; -moz-appearance: textfield; }
+#controller-poll-interval::-webkit-inner-spin-button,
+#controller-poll-interval::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 #controller-poll-interval:disabled {
   background: #e9ebef;
   border-color: #cbd0d9;

@@ -613,10 +613,10 @@
 
       if (payload.length >= 56) {
         const intervalUs = (payload[52] << 24 | payload[53] << 16 | payload[54] << 8 | payload[55]) >>> 0;
-        controllerPollInterval.value = intervalUs;
+        controllerPollInterval.value = intervalUs / 1000;
         controllerPollInterval.disabled = false;
       } else {
-        controllerPollInterval.value = 16000;
+        controllerPollInterval.value = 16;
         controllerPollInterval.disabled = true;
         ++numMissing;
       }
@@ -703,7 +703,7 @@
     // Starts the state machine which saves the general settings
     function startSaveSm() {
       if (!controllerPollInterval.disabled && !controllerPollInterval.reportValidity()) {
-        setStatus('Controller poll interval must be an integer from 1000 to 20000 microseconds', 'red', 'bold');
+        setStatus('Controller poll interval must be from 1 to 20 milliseconds', 'red', 'bold');
         return;
       }
       setStatus("Saving...");
@@ -1229,7 +1229,9 @@
         if (controllerPollInterval.disabled) {
           send(SaveStateMachine.SEND_VALIDATE_ADDR, 'S'.charCodeAt(0), [115]);
         } else {
-          const intervalUs = Number(controllerPollInterval.value);
+          // Shift the decimal before conversion to avoid rounding errors at half-microsecond values.
+          const [mantissa, exponent = '0'] = controllerPollInterval.value.toLowerCase().split('e');
+          const intervalUs = Math.round(Number(`${mantissa}e${Number(exponent) + 3}`));
           send(SaveStateMachine.SEND_POLL_INTERVAL_ADDR, 'S'.charCodeAt(0), [
             116, (intervalUs >>> 24) & 0xFF, (intervalUs >>> 16) & 0xFF,
             (intervalUs >>> 8) & 0xFF, intervalUs & 0xFF
