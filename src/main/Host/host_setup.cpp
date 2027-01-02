@@ -358,10 +358,7 @@ void dpp_hw_init(void (*core1Entry)(), std::map<uint8_t, DreamcastNodeData>& dcN
                 if (!is_usb_descriptor_gamepad_en(i))
                 {
                     // Auto detect is enabled and the gamepad is currently disabled
-                    if (playerDetectionMode > DppSettings::PlayerDetectionMode::kAutoDynamicThreshold)
-                    {
-                        autoDetectDevs.insert(i);
-                    }
+                    autoDetectDevs.insert(i);
                     runtimeAutoDetect = true;
                 }
                 else if (playerDetectionMode == DppSettings::PlayerDetectionMode::kAutoDynamic)
