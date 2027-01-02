@@ -92,7 +92,10 @@ void heartbeat()
     }
 }
 
-static std::map<uint8_t, DreamcastNodeData> setup_dreamcast_nodes(const std::vector<PlayerDefinition>& playerDefs)
+static std::map<uint8_t, DreamcastNodeData> setup_dreamcast_nodes(
+    const std::vector<PlayerDefinition>& playerDefs,
+    const DppSettings& settings
+)
 {
     std::map<uint8_t, DreamcastNodeData> dcNodeData;
 
@@ -116,7 +119,8 @@ static std::map<uint8_t, DreamcastNodeData> setup_dreamcast_nodes(const std::vec
             .gamepad = thisObserver,
             .screenData = std::make_shared<ScreenData>(screenMutexes[playerDef.index], playerDef.index),
             .clock = gClock,
-            .fileSystem = usb_msc_get_file_system()
+            .fileSystem = usb_msc_get_file_system(),
+            .controllerPollIntervalUs = settings.controllerPollIntervalUs
         });
         thisNode.scheduler = std::make_shared<PrioritizedTxScheduler>(
             schedulerMutexes[playerDef.index],
@@ -391,7 +395,7 @@ void dpp_hw_init(void (*core1Entry)(), std::map<uint8_t, DreamcastNodeData>& dcN
 
     set_controller_dpad_type(dpadType);
 
-    dcNodes = setup_dreamcast_nodes(playerDefs);
+    dcNodes = setup_dreamcast_nodes(playerDefs, currentDppSettings);
 
     maple_detect_init(dcNodes);
 

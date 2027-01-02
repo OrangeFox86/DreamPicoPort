@@ -73,9 +73,9 @@ class DreamcastController : public DreamcastPeripheral
 
     private:
         //! Time between each controller state poll (in microseconds)
-        static const uint32_t US_PER_CHECK = 1000;
+        const uint32_t mUsPerCheck;
         //! Time in the queue before controller polls are promoted
-        static const uint32_t PROMOTION_DELAY_US = 25000;
+        static const uint32_t PROMOTION_DELAY_US = 16667; // 60 Hz period
         //! The gamepad to write button presses to
         DreamcastControllerObserver& mGamepad;
         //! True iff the controller is waiting for data

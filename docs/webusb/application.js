@@ -26,6 +26,7 @@
     let mscCheckbox = document.querySelector('#enable-msc-check');
     let enableWebusbAnnounceCheck = document.querySelector('#enable-webusb-announce-check');
     let dpadOutputTypeDropdown = document.querySelector('#dpad-output');
+    let controllerPollInterval = document.querySelector('#controller-poll-interval');
     let player1 = document.querySelector('#player1-select');
     let player2 = document.querySelector('#player2-select');
     let player3 = document.querySelector('#player3-select');
@@ -610,6 +611,16 @@
         ++numMissing;
       }
 
+      if (payload.length >= 56) {
+        const intervalUs = (payload[52] << 24 | payload[53] << 16 | payload[54] << 8 | payload[55]) >>> 0;
+        controllerPollInterval.value = intervalUs;
+        controllerPollInterval.disabled = false;
+      } else {
+        controllerPollInterval.value = 16000;
+        controllerPollInterval.disabled = true;
+        ++numMissing;
+      }
+
       return numMissing;
     }
 
@@ -691,6 +702,10 @@
 
     // Starts the state machine which saves the general settings
     function startSaveSm() {
+      if (!controllerPollInterval.disabled && !controllerPollInterval.reportValidity()) {
+        setStatus('Controller poll interval must be an integer from 800 to 20000 microseconds', 'red', 'bold');
+        return;
+      }
       setStatus("Saving...");
       startSm(new SaveStateMachine());
     }
@@ -1189,6 +1204,7 @@
       static SEND_DPAD_TYPE_ADDR = 16;
       static SEND_VALIDATE_ADDR = 17;
       static SEND_SAVE_AND_RESTART_ADDR = 18;
+      static SEND_POLL_INTERVAL_ADDR = 19;
 
       constructor() {
         super("Save");
@@ -1207,6 +1223,18 @@
       start() {
         const mscValue = mscCheckbox.checked ? 1 : 0;
         send(SaveStateMachine.SEND_MSC_ADDR, 'S'.charCodeAt(0), [77, mscValue]);
+      }
+
+      sendPollInterval() {
+        if (controllerPollInterval.disabled) {
+          send(SaveStateMachine.SEND_VALIDATE_ADDR, 'S'.charCodeAt(0), [115]);
+        } else {
+          const intervalUs = Number(controllerPollInterval.value);
+          send(SaveStateMachine.SEND_POLL_INTERVAL_ADDR, 'S'.charCodeAt(0), [
+            116, (intervalUs >>> 24) & 0xFF, (intervalUs >>> 16) & 0xFF,
+            (intervalUs >>> 8) & 0xFF, intervalUs & 0xFF
+          ]);
+        }
       }
 
       process(addr, cmd, payload) {
@@ -1246,17 +1274,22 @@
             if (!dpadOutputTypeDropdown.disabled) {
               send(SaveStateMachine.SEND_DPAD_TYPE_ADDR, 'S'.charCodeAt(0), [100, dpadOutputTypeDropdown.value]);
             } else {
-              // D-PAD cannot be set, skip to validation
-              send(SaveStateMachine.SEND_VALIDATE_ADDR, 'S'.charCodeAt(0), [115]);
+              this.sendPollInterval();
             }
           } else {
             this.stop('Failed to set controller D setting', 'red', 'bold');
           }
         } else if (addr == SaveStateMachine.SEND_DPAD_TYPE_ADDR) {
           if (cmd == CMD_OK) {
+            this.sendPollInterval();
+          } else {
+            this.stop('Failed to set D-PAD output', 'red', 'bold');
+          }
+        } else if (addr == SaveStateMachine.SEND_POLL_INTERVAL_ADDR) {
+          if (cmd == CMD_OK) {
             send(SaveStateMachine.SEND_VALIDATE_ADDR, 'S'.charCodeAt(0), [115]);
           } else {
-            this.stop('Failed to set controller D setting', 'red', 'bold');
+            this.stop('Failed to set controller poll interval', 'red', 'bold');
           }
         } else if (addr == SaveStateMachine.SEND_VALIDATE_ADDR) {
           if (cmd == CMD_OK || cmd == CMD_ATTENTION) {

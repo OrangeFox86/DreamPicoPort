@@ -193,13 +193,13 @@ table { width: 100%; border-collapse: collapse; }
 td { vertical-align: top; }
 #general .container table tr { display: grid; grid-template-columns: repeat(4, minmax(250px, 1fr)); gap: 18px; }
 #general .container table td { min-width: 0; }
-#general .container table .general-options { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+#general .container table .general-options { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
 #general .container label { color: #515b6f; font-size: 13px; font-weight: 650; }
 #general .container .general-options > div { margin-bottom: 8px; }
 .checkbox-setting { display: grid; grid-template-columns: auto minmax(0, max-content) auto; justify-content: center; align-items: center; gap: 4px; }
 .checkbox-setting .help { display: flex; }
 
-select, input[type="text"] {
+select, input[type="text"], input[type="number"] {
   max-width: 100%;
   min-height: 40px;
   padding: 8px 10px;
@@ -207,6 +207,12 @@ select, input[type="text"] {
   border-radius: 8px;
   background: #fff;
   color: #273047;
+}
+#controller-poll-interval:disabled {
+  background: #e9ebef;
+  border-color: #cbd0d9;
+  color: #687080;
+  cursor: not-allowed;
 }
 select { width: 100%; margin-top: 7px; }
 input[type="checkbox"], input[type="radio"] { accent-color: #6758d4; }
@@ -324,7 +330,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: #6758d4; }
   .help-button:hover, .help-button[aria-expanded="true"] { border-color: #c1b8ff; color: #ded8ff; }
   .help-tooltip { background: #39445b; color: #fff; }
   #general .container label { color: #d3d9e8; }
-  select, input[type="text"] { background: #272e40; border-color: #77829a; color: #f4f6ff; }
+  select, input[type="text"], input[type="number"] { background: #272e40; border-color: #77829a; color: #f4f6ff; }
+  #controller-poll-interval:disabled { background: #373b44; border-color: #666d7a; color: #b7becb; }
   input[type="checkbox"], input[type="radio"], #progress { accent-color: #b1a7ff; }
   #detection-types-table, #detection-types-table td, .memory-option { border-color: #515b72; }
   #detection-types-table td:first-child { color: #edf0fa; background: #2a3041; }

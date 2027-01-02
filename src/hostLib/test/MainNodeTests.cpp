@@ -298,8 +298,11 @@ TEST_F(MainNodeTest, peripheralConnect)
 TEST_F(MainNodeTest, controllerPollsAtOneMillisecond)
 {
     mPrioritizedTxScheduler->cancelAll();
+    auto playerData = std::make_shared<PlayerData>(PlayerData{
+        0, mDreamcastControllerObserver, mScreenData, mClock, mUsbFileSystem, 1000
+    });
     DreamcastController controller(
-        0x20, 0, mDreamcastMainNode.getEndpointTxScheduler(), mPlayerData);
+        0x20, 0, mDreamcastMainNode.getEndpointTxScheduler(), playerData);
     controller.task(100000);
 
     EXPECT_EQ(mPrioritizedTxScheduler->peekNext(100999).getTx(), nullptr);
@@ -310,6 +313,48 @@ TEST_F(MainNodeTest, controllerPollsAtOneMillisecond)
 
     EXPECT_EQ(mPrioritizedTxScheduler->peekNext(101999).getTx(), nullptr);
     EXPECT_NE(mPrioritizedTxScheduler->peekNext(102000).getTx(), nullptr);
+    mPrioritizedTxScheduler->cancelAll();
+}
+
+TEST_F(MainNodeTest, controllerPollIntervalControlsPromotion)
+{
+    struct TestCase
+    {
+        uint32_t intervalUs;
+        bool promoted;
+    };
+    for (const TestCase test : {TestCase{800, true}, TestCase{16667, true},
+                                TestCase{16668, false}, TestCase{20000, false}})
+    {
+        SCOPED_TRACE(test.intervalUs);
+        mPrioritizedTxScheduler->cancelAll();
+        auto playerData = std::make_shared<PlayerData>(PlayerData{
+            0, mDreamcastControllerObserver, mScreenData, mClock, mUsbFileSystem, test.intervalUs
+        });
+        DreamcastController controller(
+            0x20, 0, mDreamcastMainNode.getEndpointTxScheduler(), playerData);
+        controller.task(100000);
+        EXPECT_EQ(mPrioritizedTxScheduler->peekNext(100000 + test.intervalUs - 1).getTx(), nullptr);
+        auto item = mPrioritizedTxScheduler->peekNext(100000 + test.intervalUs);
+        ASSERT_NE(item.getTx(), nullptr);
+        EXPECT_EQ(item.getTx()->packet->frame.command, COMMAND_GET_CONDITION);
+        EXPECT_EQ(item.getTx()->autoRepeatUs, test.intervalUs);
+        EXPECT_EQ(item.getTx()->priorityPromotion.has_value(), test.promoted);
+        EXPECT_EQ(item.getTx()->priority, test.promoted
+            ? PrioritizedTxScheduler::INITIAL_PROMOTION_PRIORITY
+            : PrioritizedTxScheduler::MAIN_TRANSMISSION_PRIORITY);
+        mPrioritizedTxScheduler->cancelAll();
+    }
+}
+
+TEST_F(MainNodeTest, controllerDefaultsToSixteenMillisecondPolls)
+{
+    mPrioritizedTxScheduler->cancelAll();
+    DreamcastController controller(
+        0x20, 0, mDreamcastMainNode.getEndpointTxScheduler(), mPlayerData);
+    controller.task(100000);
+    EXPECT_EQ(mPrioritizedTxScheduler->peekNext(115999).getTx(), nullptr);
+    ASSERT_NE(mPrioritizedTxScheduler->peekNext(116000).getTx(), nullptr);
     mPrioritizedTxScheduler->cancelAll();
 }
 
