@@ -2199,15 +2199,23 @@
             controllers.push(null);
           }
         }
+        if (controllers.every(controller => !controller)) {
+          testsStatusDisplay.innerHTML = '<section class="device-info-port"><h3>Controller Diagnostics</h3><p>No controller diagnostics available</p></section>';
+          return;
+        }
         let html = '<section class="device-info-port"><h3>Controller Diagnostics</h3><div class="diagnostics-scroll"><table class="diagnostics-table"><thead><tr><th scope="col">Field</th>';
         for (let idx = 0; idx < 4; ++idx) {
-          html += '<th scope="col">Controller ' + String.fromCharCode("A".charCodeAt(0) + idx) + '</th>';
+          if (controllers[idx]) {
+            html += '<th scope="col">Controller ' + String.fromCharCode("A".charCodeAt(0) + idx) + '</th>';
+          }
         }
         html += '</tr></thead><tbody>';
         for (let row = 0; row < fields.length; ++row) {
           html += '<tr><th scope="row">' + fields[row] + '</th>';
           for (const controller of controllers) {
-            html += '<td>' + (controller ? controller[row] : 'No data available') + '</td>';
+            if (controller) {
+              html += '<td>' + controller[row] + '</td>';
+            }
           }
           html += '</tr>';
         }
