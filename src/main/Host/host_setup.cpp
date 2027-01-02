@@ -322,6 +322,7 @@ void dpp_hw_init(void (*core1Entry)(), std::map<uint8_t, DreamcastNodeData>& dcN
             currentDppSettings.playerDetectionModes[i] == DppSettings::PlayerDetectionMode::kEnable ||
             (
                 currentDppSettings.playerDetectionModes[i] != DppSettings::PlayerDetectionMode::kDisable &&
+                currentDppSettings.playerDetectionModes[i] != DppSettings::PlayerDetectionMode::kAutoStatic &&
                 (mask & prevDetectMask) != 0
             )
         )
