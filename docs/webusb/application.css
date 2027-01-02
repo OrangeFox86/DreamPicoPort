@@ -244,6 +244,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: #6758d4; }
 .diagnostics-table tbody th { color: #596276; font-weight: 650; }
 .diagnostics-table tbody td { color: #394258; }
 .diagnostics-table tbody tr { border-top: 1px solid #e1e4ed; }
+.device-info-peripheral tbody tr:hover, .diagnostics-table tbody tr:hover { background: #f0effb; }
 
 .controllers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc((100% - 48px) / 4), 1fr)); gap: 16px; }
 #controllers-status { margin-bottom: 12px; color: #667085; font-size: 13px; }
@@ -367,6 +368,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: #6758d4; }
   .diagnostics-table tbody th { color: #c2c9dc; }
   .diagnostics-table tbody td { color: #e0e5f2; }
   .diagnostics-table tbody tr { border-color: #515b72; }
+  .device-info-peripheral tbody tr:hover, .diagnostics-table tbody tr:hover { background: #343b50; }
   .memory-controller legend, .gpio-controller legend { color: #edf0fa; }
   #controllers-status, .controller-analog { color: #c2c9dc; }
   .controller-card { background: #272e40; border-color: #515b72; }
