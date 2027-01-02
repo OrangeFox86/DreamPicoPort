@@ -413,11 +413,11 @@ TEST_F(MainNodeTest, peripheralDisconnect)
     EXPECT_CALL(*mockedDreamcastPeripheral, task(_)).Times(4);
 
     mDreamcastMainNode.task(0);
-    mDreamcastMainNode.task(249999);
+    mDreamcastMainNode.task(149999);
     ASSERT_EQ(mDreamcastMainNode.getPeripherals().size(), 1);
-    mDreamcastMainNode.task(250000);
-    mDreamcastMainNode.task(499999);
+    mDreamcastMainNode.task(150000);
+    mDreamcastMainNode.task(299999);
     ASSERT_EQ(mDreamcastMainNode.getPeripherals().size(), 1);
-    mDreamcastMainNode.task(500000);
+    mDreamcastMainNode.task(300000);
     EXPECT_TRUE(mDreamcastMainNode.getPeripherals().empty());
 }

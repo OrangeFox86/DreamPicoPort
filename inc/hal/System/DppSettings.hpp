@@ -33,7 +33,7 @@ struct DppSettings
 {
     //! Number of players supported
     static const uint8_t kNumPlayers = 4;
-    static constexpr uint32_t kMinControllerPollIntervalUs = 800;
+    static constexpr uint32_t kMinControllerPollIntervalUs = 1000;
     static constexpr uint32_t kMaxControllerPollIntervalUs = 20000;
     static constexpr uint32_t kDefaultControllerPollIntervalUs = 16000;
 

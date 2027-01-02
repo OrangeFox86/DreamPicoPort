@@ -81,8 +81,8 @@ TEST(SettingsWebUsbTest, pollIntervalCommandsValidateAndAppendSetting)
               (std::vector<uint8_t>{0, 0, 0x3e, 0x80}));
 
     EXPECT_EQ(process({'t', 0, 0, 3}), WebUsbCommandHandler::kResponseFailure);
-    EXPECT_EQ(setInterval(799), WebUsbCommandHandler::kResponseFailure);
-    EXPECT_EQ(setInterval(800), WebUsbCommandHandler::kResponseSuccess);
+    EXPECT_EQ(setInterval(999), WebUsbCommandHandler::kResponseFailure);
+    EXPECT_EQ(setInterval(1000), WebUsbCommandHandler::kResponseSuccess);
     EXPECT_EQ(setInterval(20000), WebUsbCommandHandler::kResponseSuccess);
     EXPECT_EQ(setInterval(20001), WebUsbCommandHandler::kResponseFailure);
     EXPECT_EQ(setInterval(UINT32_MAX), WebUsbCommandHandler::kResponseFailure);
@@ -95,8 +95,8 @@ TEST(SettingsWebUsbTest, pollIntervalCommandsValidateAndAppendSetting)
 
 TEST(SettingsWebUsbTest, loadedPollIntervalIsLimited)
 {
-    EXPECT_EQ(DppSettings::limitControllerPollIntervalUs(0), 800);
-    EXPECT_EQ(DppSettings::limitControllerPollIntervalUs(800), 800);
+    EXPECT_EQ(DppSettings::limitControllerPollIntervalUs(0), 1000);
+    EXPECT_EQ(DppSettings::limitControllerPollIntervalUs(1000), 1000);
     EXPECT_EQ(DppSettings::limitControllerPollIntervalUs(16000), 16000);
     EXPECT_EQ(DppSettings::limitControllerPollIntervalUs(20000), 20000);
     EXPECT_EQ(DppSettings::limitControllerPollIntervalUs(UINT32_MAX), 20000);
