@@ -261,7 +261,8 @@ void maple_detect(const std::map<uint8_t, DreamcastNodeData>& dcNodes, bool rebo
 
     if (autoDetectReactionTimeUs > 0 && (rebootNowOnDetect || time_us_64() >= autoDetectReactionTimeUs))
     {
-        usb_stop();
+        // DO NOT stop USB here as it may cause the USB host to cut power on mobile devices
+        // usb_stop();
 
         watchdog_hw->scratch[0] = WATCHDOG_MAPLE_AUTO_DETECT_MAGIC;
 
@@ -359,7 +360,10 @@ void dpp_hw_init(void (*core1Entry)(), std::map<uint8_t, DreamcastNodeData>& dcN
                 if (!is_usb_descriptor_gamepad_en(i))
                 {
                     // Auto detect is enabled and the gamepad is currently disabled
-                    autoDetectDevs.insert(i);
+                    if (playerDetectionMode > DppSettings::PlayerDetectionMode::kAutoDynamicThreshold)
+                    {
+                        autoDetectDevs.insert(i);
+                    }
                     runtimeAutoDetect = true;
                 }
                 else if (playerDetectionMode == DppSettings::PlayerDetectionMode::kAutoDynamic)
