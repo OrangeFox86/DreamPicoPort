@@ -257,7 +257,8 @@ void maple_detect(const std::map<uint8_t, DreamcastNodeData>& dcNodes, bool rebo
 
     if (autoDetectReactionTimeUs > 0 && (rebootNowOnDetect || time_us_64() >= autoDetectReactionTimeUs))
     {
-        usb_stop();
+        // DO NOT stop USB here as it may cause the USB host to cut power on some mobile devices
+        // usb_stop();
 
         watchdog_hw->scratch[0] = WATCHDOG_MAPLE_AUTO_DETECT_MAGIC;
 
@@ -318,6 +319,7 @@ void dpp_hw_init(void (*core1Entry)(), std::map<uint8_t, DreamcastNodeData>& dcN
             currentDppSettings.playerDetectionModes[i] == DppSettings::PlayerDetectionMode::kEnable ||
             (
                 currentDppSettings.playerDetectionModes[i] != DppSettings::PlayerDetectionMode::kDisable &&
+                currentDppSettings.playerDetectionModes[i] != DppSettings::PlayerDetectionMode::kAutoStatic &&
                 (mask & prevDetectMask) != 0
             )
         )
