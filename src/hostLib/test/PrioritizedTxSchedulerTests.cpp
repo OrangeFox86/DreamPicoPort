@@ -29,6 +29,7 @@
 #include "PrioritizedTxScheduler.hpp"
 #include "EndpointTxScheduler.hpp"
 
+#include <limits>
 #include <memory>
 
 #include <gtest/gtest.h>
@@ -155,6 +156,99 @@ TEST_F(TransmissionScheduleTest, promotesItemsBehindUnexpiredQueueHead)
     EXPECT_EQ(item.getTx()->transmissionId, promotedId);
     EXPECT_EQ(scheduler.cancelById(promotedId), 1);
     EXPECT_EQ(scheduler.cancelById(firstId), 1);
+}
+
+TEST_F(TransmissionScheduleTest, tracksEarlierPromotionAddedAfterPeek)
+{
+    auto addPromotable = [&](uint64_t queuedAtUs, uint32_t delayUs) {
+        return scheduler.add(
+            PrioritizedTxScheduler::TransmissionProperties{
+                .priority = PrioritizedTxScheduler::INITIAL_PROMOTION_PRIORITY,
+                .txTime = 0,
+                .packet = MaplePacket({.command=1, .recipientAddr=0x20}),
+                .expectResponse = false,
+                .priorityPromotion = Transmission::PriorityPromotion{
+                    .queuedAtUs = queuedAtUs,
+                    .delayUs = delayUs,
+                    .priority = PrioritizedTxScheduler::MAIN_TRANSMISSION_PRIORITY
+                }
+            },
+            nullptr
+        );
+    };
+    addPromotable(100, 100);
+    auto subId = scheduler.add(
+        PrioritizedTxScheduler::TransmissionProperties{
+            .priority = PrioritizedTxScheduler::SUB_TRANSMISSION_PRIORITY,
+            .txTime = 0,
+            .packet = MaplePacket({.command=2, .recipientAddr=1}),
+            .expectResponse = false
+        },
+        nullptr
+    );
+    EXPECT_EQ(scheduler.peekNext(50).getTx()->transmissionId, subId);
+    auto earlierId = addPromotable(50, 50);
+    EXPECT_EQ(scheduler.peekNext(99).getTx()->transmissionId, subId);
+    EXPECT_EQ(scheduler.peekNext(100).getTx()->transmissionId, earlierId);
+}
+
+TEST_F(TransmissionScheduleTest, recalculatesPromotionAfterEarliestIsCancelled)
+{
+    auto addPromotable = [&](uint32_t delayUs) {
+        return scheduler.add(
+            PrioritizedTxScheduler::TransmissionProperties{
+                .priority = PrioritizedTxScheduler::INITIAL_PROMOTION_PRIORITY,
+                .txTime = 0,
+                .packet = MaplePacket({.command=1, .recipientAddr=0x20}),
+                .expectResponse = false,
+                .priorityPromotion = Transmission::PriorityPromotion{
+                    .queuedAtUs = 0,
+                    .delayUs = delayUs,
+                    .priority = PrioritizedTxScheduler::MAIN_TRANSMISSION_PRIORITY
+                }
+            },
+            nullptr
+        );
+    };
+    auto cancelledId = addPromotable(100);
+    auto remainingId = addPromotable(200);
+    auto subId = scheduler.add(
+        PrioritizedTxScheduler::TransmissionProperties{
+            .priority = PrioritizedTxScheduler::SUB_TRANSMISSION_PRIORITY,
+            .txTime = 0,
+            .packet = MaplePacket({.command=2, .recipientAddr=1}),
+            .expectResponse = false
+        },
+        nullptr
+    );
+    ASSERT_EQ(scheduler.cancelById(cancelledId), 1);
+    EXPECT_EQ(scheduler.peekNext(100).getTx()->transmissionId, subId);
+    EXPECT_EQ(scheduler.peekNext(199).getTx()->transmissionId, subId);
+    EXPECT_EQ(scheduler.peekNext(200).getTx()->transmissionId, remainingId);
+}
+
+TEST_F(TransmissionScheduleTest, tracksPromotionAtMaximumTimeWithoutOverflow)
+{
+    const uint64_t maxTime = std::numeric_limits<uint64_t>::max();
+    auto addPromotable = [&](uint64_t queuedAtUs) {
+        return scheduler.add(
+            PrioritizedTxScheduler::TransmissionProperties{
+                .priority = PrioritizedTxScheduler::INITIAL_PROMOTION_PRIORITY,
+                .txTime = 0,
+                .packet = MaplePacket({.command=1, .recipientAddr=0x20}),
+                .expectResponse = false,
+                .priorityPromotion = Transmission::PriorityPromotion{
+                    .queuedAtUs = queuedAtUs,
+                    .delayUs = 10,
+                    .priority = PrioritizedTxScheduler::MAIN_TRANSMISSION_PRIORITY
+                }
+            },
+            nullptr
+        );
+    };
+    addPromotable(maxTime - 9);
+    auto eligibleId = addPromotable(maxTime - 10);
+    EXPECT_EQ(scheduler.peekNext(maxTime).getTx()->transmissionId, eligibleId);
 }
 
 TEST_F(TransmissionScheduleTest, multiAdd)

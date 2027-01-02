@@ -28,8 +28,9 @@
 #include "dreamcast_constants.h"
 #include "Transmission.hpp"
 #include <list>
-#include <vector>
 #include <memory>
+#include <optional>
+#include <vector>
 
 class PrioritizedTxScheduler
 {
@@ -125,8 +126,8 @@ public:
 
     //! Peeks the next scheduled packet, given the current time
     //! @param[in] time  The current time
-    //! @returns nullptr if no scheduled packet is available for the given time
-    //! @returns the next scheduled item for the given current time
+    //! @returns a ScheduledItem with an invalid transmission if no scheduled packet is available for the given time
+    //! @returns the next scheduled item for the given current time otherwise
     ScheduleItem peekNext(uint64_t time);
 
     //! Pops a schedule item that was retrieved using peekNext
@@ -167,6 +168,9 @@ protected:
     //! @returns transmission ID
     uint32_t add(std::shared_ptr<Transmission> tx);
 
+    //! Include a pending promotion when tracking the earliest promotion time
+    void trackPromotion(const Transmission::PriorityPromotion& promotion);
+
 public:
     //! Use this for txTime if the packet needs to be sent ASAP
     static const uint64_t TX_TIME_ASAP = 0;
@@ -182,4 +186,6 @@ protected:
     uint32_t mNextId;
     //! The current schedule ordered by priority and time
     std::vector<std::list<std::shared_ptr<Transmission>>> mSchedule;
+    //! Earliest pending promotion, or an earlier time left over after removal
+    std::optional<uint64_t> mNextPromotionTimeUs;
 };
